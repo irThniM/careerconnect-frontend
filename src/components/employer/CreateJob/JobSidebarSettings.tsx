@@ -1,6 +1,9 @@
 import { useFormContext } from 'react-hook-form';
+import { useLanguage } from '../../../i18n/language';
+
 
 export const JobSidebarSettings = () => {
+  const { t } = useLanguage();
   const { register, formState: { errors, isSubmitting } } = useFormContext();
 
   return (
@@ -54,7 +57,7 @@ export const JobSidebarSettings = () => {
           
           {/* Hạn ứng tuyển */}
           <div className="flex flex-col gap-1.5">
-            <label className="font-metadata-label text-metadata-label text-on-surface font-semibold">Hạn ứng tuyển <span className="text-error">*</span></label>
+            <label className="font-metadata-label text-metadata-label text-on-surface font-semibold">{t("Hạn ứng tuyển")}{' '}<span className="text-error">*</span></label>
             <input 
               type="date"
               {...register("applicationDeadline")}
@@ -77,8 +80,8 @@ export const JobSidebarSettings = () => {
           <div className="flex flex-col gap-2">
             <label className="font-metadata-label text-metadata-label text-on-surface font-semibold">Hình thức & Chế độ làm việc</label>
             <select {...register("employmentType")} className="w-full px-3 py-2 rounded bg-surface-container-low text-on-surface cursor-pointer">
-              <option value="FULL_TIME">Toàn thời gian</option>
-              <option value="PART_TIME">Bán thời gian</option>
+              <option value="FULL_TIME">{t("Toàn thời gian")}</option>
+              <option value="PART_TIME">{t("Bán thời gian")}</option>
             </select>
             <select {...register("workMode")} className="w-full px-3 py-2 rounded bg-surface-container-low text-on-surface cursor-pointer mt-1">
               <option value="ONSITE">Văn phòng (Onsite)</option>

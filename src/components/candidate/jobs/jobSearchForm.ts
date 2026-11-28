@@ -7,6 +7,8 @@ export type JobSearchForm = {
   workMode: string;
   salaryMin: number | null;
   salaryMax: number | null;
+  companyId?: string;
+  categoryId?: number;
 };
 
 export const emptyJobSearchForm: JobSearchForm = {
@@ -21,6 +23,8 @@ export const emptyJobSearchForm: JobSearchForm = {
 };
 
 export function readJobSearchForm(params: URLSearchParams): JobSearchForm {
+  const companyId = params.get('companyId');
+  const categoryId = params.get('categoryId');
   const readSalary = (key: 'salaryMin' | 'salaryMax') => {
     const value = params.get(key);
     if (value === null) return null;
@@ -30,6 +34,7 @@ export function readJobSearchForm(params: URLSearchParams): JobSearchForm {
   };
 
   return {
+    categoryId: categoryId && /^[1-9]\d*$/.test(categoryId) && Number.isSafeInteger(Number(categoryId)) ? Number(categoryId) : undefined,
     keyword: params.get('keyword') ?? '',
     location: params.get('location') ?? '',
     industry: params.get('industry') ?? '',
@@ -38,6 +43,7 @@ export function readJobSearchForm(params: URLSearchParams): JobSearchForm {
     workMode: params.get('workMode') ?? '',
     salaryMin: readSalary('salaryMin'),
     salaryMax: readSalary('salaryMax'),
+    companyId: companyId && /^[1-9]\d*$/.test(companyId) && Number.isSafeInteger(Number(companyId)) ? companyId : undefined,
   };
 }
 
@@ -52,6 +58,8 @@ export function toJobSearchParams(form: JobSearchForm): URLSearchParams {
   if (form.workMode) params.set('workMode', form.workMode);
   if (form.salaryMin !== null) params.set('salaryMin', String(form.salaryMin));
   if (form.salaryMax !== null) params.set('salaryMax', String(form.salaryMax));
+  if (form.companyId) params.set('companyId', form.companyId);
+  if (form.categoryId) params.set('categoryId', String(form.categoryId));
 
   return params;
 }

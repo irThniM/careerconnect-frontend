@@ -1,4 +1,6 @@
+import { useLanguage } from '../../../i18n/language';
 export default function CandidateRegisterPerks() {
+  const { t } = useLanguage();
   return (
     <div className="lg:col-span-5 flex flex-col gap-4">
       <div className="bg-surface-container-lowest rounded-xl shadow-md p-6">
@@ -44,7 +46,7 @@ export default function CandidateRegisterPerks() {
         <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-surface-container">
           <div className="p-2 text-center rounded-lg bg-surface-container-low">
             <span className="block text-primary font-bold text-base">12k+</span>
-            <span className="text-[10px] text-on-surface-variant">Doanh nghiệp</span>
+            <span className="text-[10px] text-on-surface-variant">{t("Doanh nghiệp")}</span>
           </div>
           <div className="p-2 text-center rounded-lg bg-surface-container-low">
             <span className="block text-secondary font-bold text-base">85%</span>

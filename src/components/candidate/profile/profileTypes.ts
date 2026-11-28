@@ -10,6 +10,17 @@ export type CandidateResumeData = {
   workExperiences: CandidateResumeSection[];
   projects: CandidateResumeSection[];
   education: CandidateResumeSection[];
+  warnings?: string[];
+  contactEmail?: string | null;
+  suggestedProfessionalTitle?: string | null;
+  suggestedSummary?: string | null;
+  suggestedPhoneNumber?: string | null;
+  suggestedLocation?: string | null;
+  suggestedPortfolioUrl?: string | null;
+  extractedSkills?: string[];
+  languages?: string[];
+  certifications?: CandidateResumeSection[];
+  extractionMethod?: string | null;
 };
 
 export type CandidateResumeSection = {
@@ -24,6 +35,8 @@ export type CandidateResumeSections = Pick<CandidateResumeData, 'workExperiences
 export type CandidateProfileData = {
   email: string;
   fullName: string;
+  avatarUrl?: string | null;
+  portfolioUrl?: string | null;
   phoneNumber: string | null;
   professionalTitle: string | null;
   address: string | null;
@@ -34,7 +47,7 @@ export type CandidateProfileData = {
   resume: CandidateResumeData | null;
 };
 
-export type ProfileForm = Omit<CandidateProfileData, 'email' | 'updatedAt' | 'skills' | 'resume'>;
+export type ProfileForm = Pick<CandidateProfileData, 'fullName' | 'phoneNumber' | 'professionalTitle' | 'address' | 'summary' | 'isLookingForJob'>;
 
 export const emptyProfileForm: ProfileForm = {
   fullName: '',
@@ -56,6 +69,32 @@ export function toProfileForm(profile: CandidateProfileData): ProfileForm {
     summary: profile.summary ?? '',
     isLookingForJob: profile.isLookingForJob,
   };
+}
+
+/** Refresh server values without overwriting edits made locally since the previous response. */
+export function mergeProfileForm(current: ProfileForm, previous: ProfileForm, incoming: ProfileForm): ProfileForm {
+  return Object.fromEntries(Object.keys(incoming).map((key) => {
+    const field = key as keyof ProfileForm;
+    return [field, current[field] === previous[field] ? incoming[field] : current[field]];
+  })) as ProfileForm;
+}
+
+export function mergeResumeSections(current: CandidateResumeSections, previous: CandidateResumeSections, incoming: CandidateResumeSections, editingSection: keyof CandidateResumeSections | null = null): CandidateResumeSections {
+  return Object.fromEntries(Object.keys(incoming).map((key) => {
+    const section = key as keyof CandidateResumeSections;
+    // An open editor refers to an index in the current section, even before its draft is saved.
+    const mayRefresh = section !== editingSection && JSON.stringify(current[section]) === JSON.stringify(previous[section]);
+    return [section, mayRefresh ? incoming[section] : current[section]];
+  })) as CandidateResumeSections;
+}
+
+export function getCandidateCvSkills(profile: CandidateProfileData | null): string[] {
+  const names = new Map<string, string>();
+  for (const skill of [...(profile?.resume?.extractedSkills ?? []), ...(profile?.skills ?? [])]) {
+    const name = skill.trim();
+    if (name) names.set(name.toLocaleLowerCase('vi'), name);
+  }
+  return [...names.values()];
 }
 
 export function getProfileInitials(fullName: string): string {

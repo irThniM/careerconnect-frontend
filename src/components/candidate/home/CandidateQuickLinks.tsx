@@ -1,11 +1,27 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
+import HomeIcon from './HomeIcon';
+import { useLanguage } from '../../../i18n/language';
 
-const CandidateQuickLinks: React.FC<{ signedInCandidate: boolean }> = ({ signedInCandidate }) => (
-  <section className="grid gap-3 sm:grid-cols-2">
-    <Link to="/jobs" className="group rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white p-5 transition hover:shadow-md"><span className="material-symbols-outlined text-2xl text-blue-900">manage_search</span><h3 className="mt-3 font-bold text-slate-900">Tìm theo mục tiêu nghề nghiệp</h3><p className="mt-1 text-sm leading-5 text-slate-600">Lọc tin theo từ khóa, địa điểm, kinh nghiệm và mức lương.</p><span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-blue-900">Mở bộ lọc <span className="transition group-hover:translate-x-1">→</span></span></Link>
-    <Link to={signedInCandidate ? '/profile' : '/login'} className="group rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-5 transition hover:shadow-md"><span className="material-symbols-outlined text-2xl text-emerald-800">badge</span><h3 className="mt-3 font-bold text-slate-900">Chuẩn bị hồ sơ cơ bản</h3><p className="mt-1 text-sm leading-5 text-slate-600">Thêm vị trí mong muốn, số điện thoại và phần giới thiệu ngắn.</p><span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-emerald-800">{signedInCandidate ? 'Cập nhật hồ sơ' : 'Đăng nhập để cập nhật'} <span className="transition group-hover:translate-x-1">→</span></span></Link>
-  </section>
-);
 
-export default CandidateQuickLinks;
+const filters = [
+  { label: 'Toàn thời gian', icon: 'work', path: '/jobs?employmentType=FULL_TIME' },
+  { label: 'Thực tập', icon: 'school', path: '/jobs?employmentType=INTERN' },
+  { label: 'Làm việc từ xa', icon: 'home_work', path: '/jobs?workMode=REMOTE' },
+  { label: 'Làm việc kết hợp', icon: 'calendar_month', path: '/jobs?workMode=HYBRID' },
+];
+
+export default function CandidateQuickLinks() {
+  const { t } = useLanguage();
+  return <section className="border-b border-outline-variant bg-surface-container-low" aria-labelledby="home-browse-heading">
+    <div className="cc-site-width flex flex-col gap-1 py-3 lg:flex-row lg:items-center lg:gap-10 lg:py-2">
+      <h2 id="home-browse-heading" className="text-xs font-semibold text-on-surface-variant">{t("Khám phá theo hình thức làm việc")}</h2>
+      <div className="grid grid-cols-2 gap-x-3 sm:flex sm:flex-wrap sm:gap-x-6 lg:gap-x-8">
+        {filters.map(filter => <Link key={filter.path} to={filter.path}
+          className="group flex min-h-10 min-w-0 items-center gap-2 text-sm font-semibold text-on-surface focus-visible:outline-2 focus-visible:outline-primary">
+          <HomeIcon name={filter.icon} className="text-lg text-primary" />
+          <span className="underline-offset-4 group-hover:text-primary group-hover:underline">{t(filter.label)}</span>
+        </Link>)}
+      </div>
+    </div>
+  </section>;
+}

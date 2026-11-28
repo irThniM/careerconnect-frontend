@@ -7,12 +7,15 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "node --test \"scripts/test-*.mjs\"",
+    "test:auth": "node --test scripts/test-auth-session.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
     "axios": "^1.20.0",
     "jwt-decode": "^4.0.0",
+    "leaflet": "1.9.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-hook-form": "^7.89.0",
@@ -24,6 +27,7 @@
     "@tailwindcss/postcss": "^4.3.3",
     "@tailwindcss/vite": "^4.3.3",
     "@types/jwt-decode": "^2.2.1",
+    "@types/leaflet": "1.9.21",
     "@types/node": "^24.13.4",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",

@@ -8,6 +8,12 @@ export type AdminPackage = {
   durationDays: number;
   memberLimit: number | null;
   jobPostLimit: number | null;
+  upgradeDiscountPercent: number;
+  promotionName: string | null;
+  promotionDiscountPercent: number;
+  promotionStartsAt: string | null;
+  promotionEndsAt: string | null;
+  promotionIsActive: boolean;
   isActive: boolean;
   createdAt: string;
 };
@@ -26,6 +32,7 @@ export type AdminUser = {
   email: string;
   fullName: string;
   accountType: string;
+  companyMemberRole?: string | null;
   status: string;
   createdAt: string;
 };
@@ -40,6 +47,21 @@ export type AdminCompany = {
   licensePdfUrl: string | null;
 };
 
+export type AdminJobActivity = { createdAt: string };
+
+export type AdminPackagePaymentSummary = {
+  packageId: number | null;
+  packageName: string;
+  total: number;
+  successful: number;
+  pending: number;
+  failed: number;
+  successfulAmount: number;
+};
+
+export const getPackagePaymentSummary = (month: string, signal?: AbortSignal) =>
+  getAdminResource<AdminPackagePaymentSummary[]>(`Admin/package-payment-summary?month=${encodeURIComponent(month)}`, signal);
+
 export type AdminProfile = {
   userId: string;
   email: string;
@@ -51,8 +73,8 @@ export type AdminProfile = {
   updatedAt: string;
 };
 
-async function getAdminResource<T>(path: string): Promise<T> {
-  const response = await apiFetch(path);
+async function getAdminResource<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const response = await apiFetch(path, { signal });
   if (!response.ok) {
     let message = `Máy chủ trả về lỗi ${response.status}.`;
     try {
@@ -79,13 +101,14 @@ async function saveAdminResource<T>(path: string, method: 'POST' | 'PUT' | 'DELE
   return response.json() as Promise<T>;
 }
 
-export const getAdminPackages = () => getAdminResource<AdminPackage[]>('Admin/packages');
+export const getAdminPackages = (signal?: AbortSignal) => getAdminResource<AdminPackage[]>('Admin/packages', signal);
 export const createAdminPackage = (packageData: SaveAdminPackage) => saveAdminResource<AdminPackage>('Admin/packages', 'POST', packageData);
 export const updateAdminPackage = (id: number, packageData: SaveAdminPackage) => saveAdminResource<AdminPackage>(`Admin/packages/${id}`, 'PUT', packageData);
 export const deleteAdminPackage = (id: number) => saveAdminResource<AdminPackageDeleteResult>(`Admin/packages/${id}`, 'DELETE');
-export const getAdminDashboardStats = () => getAdminResource<AdminDashboardStats>('Admin/dashboard-stats');
-export const getAdminUsers = () => getAdminResource<AdminUser[]>('Admin/users');
-export const getAdminCompanies = () => getAdminResource<AdminCompany[]>('Admin/companies');
+export const getAdminDashboardStats = (signal?: AbortSignal) => getAdminResource<AdminDashboardStats>('Admin/dashboard-stats', signal);
+export const getAdminUsers = (signal?: AbortSignal) => getAdminResource<AdminUser[]>('Admin/users', signal);
+export const getAdminCompanies = (signal?: AbortSignal) => getAdminResource<AdminCompany[]>('Admin/companies', signal);
+export const getAdminJobActivity = (signal?: AbortSignal) => getAdminResource<AdminJobActivity[]>('Admin/job-activity', signal);
 export const getAdminProfile = () => getAdminResource<AdminProfile>('Admin/profile');
 
 export async function updateAdminProfile(profile: Pick<AdminProfile, 'fullName' | 'phoneNumber'>): Promise<AdminProfile> {

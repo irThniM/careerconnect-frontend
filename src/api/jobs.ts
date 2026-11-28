@@ -1,4 +1,5 @@
 import { apiFetch } from './client';
+import type { MatchExplanation } from '../features/ai-matching/types';
 
 export type JobSearchParams = {
   keyword?: string;
@@ -10,6 +11,7 @@ export type JobSearchParams = {
   salaryMin?: number;
   salaryMax?: number;
   categoryId?: number;
+  companyId?: string;
   page?: number;
   pageSize?: number;
 };
@@ -50,6 +52,7 @@ export type CandidateJobRecommendationsResponse = {
     similarityPercentage: number;
     sameArea: boolean;
     remote: boolean;
+    matchExplanation?: MatchExplanation | null;
   }>;
 };
 
@@ -75,6 +78,7 @@ export type JobDetails = {
   jobBenefits: string | null;
   company: {
     name: string;
+    logoUrl?: string | null;
     industry: string | null;
     companySize: string | null;
     website: string | null;
@@ -92,10 +96,7 @@ async function readError(response: Response): Promise<string> {
   }
 }
 
-export async function searchJobs(
-  filters: JobSearchParams,
-  signal?: AbortSignal,
-): Promise<JobSearchResponse> {
+function jobSearchQuery(filters: JobSearchParams): URLSearchParams {
   const query = new URLSearchParams();
 
   Object.entries(filters).forEach(([key, value]) => {
@@ -104,23 +105,52 @@ export async function searchJobs(
     }
   });
 
-  const response = await apiFetch(`jobs?${query.toString()}`, { signal });
+  return query;
+}
+
+export async function searchJobs(
+  filters: JobSearchParams,
+  signal?: AbortSignal,
+): Promise<JobSearchResponse> {
+  const response = await apiFetch(`jobs?${jobSearchQuery(filters)}`, { signal });
   if (!response.ok) throw new Error(await readError(response));
   return response.json();
+}
+
+export async function searchCandidateJobMatches(filters: JobSearchParams, signal: AbortSignal): Promise<JobSearchResponse | null> {
+  const response = await apiFetch(`CandidateProfile/me/recommendations/search?${jobSearchQuery(filters)}`, { signal });
+  if (!response.ok) throw new Error(await readError(response));
+  const data: { isProfileReady: boolean; results: JobSearchResponse | null } = await response.json();
+  if (data.isProfileReady === false) return null;
+  if (data.isProfileReady !== true || !data.results) throw new Error('Không thể tải danh sách việc làm.');
+  return data.results;
 }
 
 export async function getCandidateJobRecommendations(
   limit = 5,
   signal?: AbortSignal,
+  order?: 'latest',
 ): Promise<CandidateJobRecommendationsResponse> {
-  const response = await apiFetch(`CandidateProfile/me/recommendations?limit=${limit}`, { signal });
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (order === 'latest') query.set('newestFirst', 'true');
+  const response = await apiFetch(`CandidateProfile/me/recommendations?${query}`, { signal });
   if (!response.ok) throw new Error(await readError(response));
   return response.json();
 }
 
+export class JobDetailsError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'JobDetailsError';
+    this.status = status;
+  }
+}
+
 export async function getJobDetails(jobId: string, signal?: AbortSignal): Promise<JobDetails> {
   const response = await apiFetch(`jobs/${encodeURIComponent(jobId)}`, { signal });
-  if (!response.ok) throw new Error(await readError(response));
+  if (!response.ok) throw new JobDetailsError(await readError(response), response.status);
   return response.json();
 }
 
@@ -143,26 +173,25 @@ export function workModeLabel(value: string): string {
   return labels[value] ?? value;
 }
 
-export function formatDate(value: string | null): string {
-  if (!value) return 'Không giới hạn';
-  return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium' }).format(new Date(value));
+export function formatDate(value: string | null, locale = 'vi-VN'): string {
+  if (!value) return locale === 'en-US' ? 'No deadline' : 'Không giới hạn';
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(value));
 }
 
 export function formatSalaryRange(
   min: number | null | undefined,
   max: number | null | undefined,
   isNegotiable: boolean,
+  locale = 'vi-VN',
 ): string {
-  if (isNegotiable) return 'Thỏa thuận';
-  if (min == null && max == null) return 'Chưa cập nhật lương';
+  const english = locale === 'en-US';
+  if (isNegotiable) return english ? 'Negotiable' : 'Thỏa thuận';
 
   const formatMillions = (amount: number) =>
-    new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(amount / 1_000_000);
-
-  if (min != null && max != null) {
-    return `${formatMillions(min)} – ${formatMillions(max)} triệu VNĐ/tháng`;
-  }
-  if (min != null) return `Từ ${formatMillions(min)} triệu VNĐ/tháng`;
-  if (max != null) return `Đến ${formatMillions(max)} triệu VNĐ/tháng`;
-  return 'Chưa cập nhật lương';
+    new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(amount / 1_000_000);
+  const unit = english ? 'million VND/month' : 'triệu VNĐ/tháng';
+  if (min != null && max != null) return `${formatMillions(min)} – ${formatMillions(max)} ${unit}`;
+  if (min != null) return `${english ? 'From' : 'Từ'} ${formatMillions(min)} ${unit}`;
+  if (max != null) return `${english ? 'Up to' : 'Đến'} ${formatMillions(max)} ${unit}`;
+  return english ? 'Salary not provided' : 'Chưa cập nhật lương';
 }

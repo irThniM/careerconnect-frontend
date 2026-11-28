@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import type { CreateJobFormValues } from '../../../utils/createJobSchema';
 import { suggestJobCategory, type JobCategoryOption } from '../../../utils/jobCategoryDictionary';
+import { useLanguage } from '../../../i18n/language';
+
 
 type JobGeneralInfoProps = {
   categories: JobCategoryOption[];
@@ -16,6 +18,7 @@ export const JobGeneralInfo = ({
   categoryLoadError,
   autoSuggestCategory = true,
 }: JobGeneralInfoProps) => {
+  const { t } = useLanguage();
   const {
     register,
     watch,
@@ -58,7 +61,7 @@ export const JobGeneralInfo = ({
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-job-title-card text-job-title-card font-bold text-on-surface">
-            Thông tin vị trí
+            {t("Thông tin vị trí")}
           </h2>
           <p className="mt-0.5 font-metadata-label text-metadata-label text-on-surface-variant">
             Bắt đầu với chức danh, vị trí và nơi làm việc.
@@ -128,7 +131,7 @@ export const JobGeneralInfo = ({
 
           <div className="flex flex-col gap-2">
             <label className="font-body-compact text-body-compact font-semibold text-on-surface" htmlFor="job-quantity">
-              Số lượng cần tuyển <span className="text-error">*</span>
+              {t("Số lượng cần tuyển")}{' '}<span className="text-error">*</span>
             </label>
             <div className="flex items-center rounded-xl border border-outline-variant/60 bg-surface-container-low p-1">
               <button
@@ -178,7 +181,7 @@ export const JobGeneralInfo = ({
             className={`${inputClassName} disabled:cursor-not-allowed disabled:opacity-60`}
           >
             <option value="">
-              {isLoadingCategories ? 'Đang tải danh mục…' : categories.length ? 'Chọn danh mục tuyển dụng' : 'Chưa có danh mục khả dụng'}
+              {isLoadingCategories ? t("Đang tải danh mục…") : categories.length ? 'Chọn danh mục tuyển dụng' : 'Chưa có danh mục khả dụng'}
             </option>
             {categories.map((category) => (
               <option key={category.id} value={category.id}>{category.name}</option>
@@ -203,7 +206,7 @@ export const JobGeneralInfo = ({
 
         <div className="flex flex-col gap-2">
           <label className="font-body-compact text-body-compact font-semibold text-on-surface" htmlFor="job-location">
-            Địa điểm làm việc <span className="text-error">*</span>
+            {t("Địa điểm làm việc")}{' '}<span className="text-error">*</span>
           </label>
           <div className="relative">
             <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-on-surface-variant">
@@ -213,9 +216,14 @@ export const JobGeneralInfo = ({
               id="job-location"
               {...register('location')}
               className={`${inputClassName} pl-11`}
-              placeholder="Ví dụ: Quận 1, TP. Hồ Chí Minh"
+              placeholder="Số nhà, tên đường, phường/xã, tỉnh/thành phố"
+              aria-describedby="job-location-hint"
             />
           </div>
+          <p id="job-location-hint" className="font-metadata-label text-metadata-label text-on-surface-variant">
+            Với vị trí làm tại văn phòng hoặc hybrid, nhập địa chỉ làm việc đầy đủ để ứng viên tìm đường chính xác.
+            Địa điểm này có thể khác trụ sở trên giấy phép. Với việc từ xa, ghi rõ khu vực tuyển dụng hoặc “Làm việc từ xa”.
+          </p>
           {errors.location && <p className="text-sm text-error">{errors.location.message}</p>}
         </div>
       </div>

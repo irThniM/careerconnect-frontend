@@ -15,12 +15,6 @@ export type HomeJobsState = {
   error: string;
 };
 
-export type EmployerHighlight = {
-  name: string;
-  industry: string | null;
-  count: number;
-};
-
 export function getProfileCompletion(profile: CandidateProfileSummary | null): number {
   if (!profile) return 0;
   const fields = [profile.fullName, profile.phoneNumber, profile.professionalTitle, profile.address, profile.summary];

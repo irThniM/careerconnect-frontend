@@ -1,12 +1,7 @@
 import type { AdminCompany, AdminUser } from '../api/admin';
+import { downloadCsv } from './downloadCsv';
 
 export type AdminReportKind = 'candidates' | 'companies' | 'staff';
-
-function csvCell(value: unknown): string {
-  let text = String(value ?? '').replace(/[\r\n]+/g, ' ');
-  if (/^\s*[=+\-@]/.test(text)) text = `'${text}`;
-  return `"${text.replace(/"/g, '""')}"`;
-}
 
 function displayDate(value: string | Date): string {
   const date = value instanceof Date ? value : new Date(value);
@@ -92,13 +87,5 @@ function buildReport(kind: AdminReportKind, users: AdminUser[], companies: Admin
 export function exportAdminReport(kind: AdminReportKind, users: AdminUser[], companies: AdminCompany[]): void {
   const now = new Date();
   const rows = buildReport(kind, users, companies, now);
-  const content = `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
-  const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `careerconnect-bao-cao-${kind}-${now.toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  downloadCsv(`careerconnect-bao-cao-${kind}`, rows, now);
 }

@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { useFormContext } from 'react-hook-form';
+import { Link } from 'react-router-dom';
 import type { CreateJobFormValues } from '../../../utils/createJobSchema';
+import { formatPublicationDate, jobPublicationDisplay } from '../../../utils/jobPublication';
+import { useLanguage } from '../../../i18n/language';
+
 
 const MAX_SALARY_MILLION = 300;
 const SALARY_PRESETS = [
@@ -10,23 +14,19 @@ const SALARY_PRESETS = [
   { label: '50–80 triệu', min: 50, max: 80 },
 ];
 
-const DEADLINE_PRESETS = [7, 14, 30];
-
 interface JobSidebarSettingsProps {
   canPost: boolean;
   isCompanyVerified: boolean;
   remainingJobPostCredits: number;
-  mode?: 'create' | 'edit';
+  hasUnlimitedJobPosts?: boolean;
+  mode?: 'create' | 'edit' | 'repost';
+  applicationDeadline?: string | null;
+  publicationStatus?: string;
+  isPending?: boolean;
 }
 
-function toLocalDateInputValue(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-export const JobSidebarSettings = ({ canPost, isCompanyVerified, remainingJobPostCredits, mode = 'create' }: JobSidebarSettingsProps) => {
+export const JobSidebarSettings = ({ canPost, isCompanyVerified, remainingJobPostCredits, hasUnlimitedJobPosts, mode = 'create', applicationDeadline, publicationStatus, isPending = false }: JobSidebarSettingsProps) => {
+  const { t } = useLanguage();
   const {
     register,
     watch,
@@ -34,6 +34,7 @@ export const JobSidebarSettings = ({ canPost, isCompanyVerified, remainingJobPos
     formState: { errors, isSubmitting },
   } = useFormContext<CreateJobFormValues>();
   const [activeThumb, setActiveThumb] = useState<'min' | 'max'>('max');
+  const isBusy = isSubmitting || isPending;
 
   const salaryMin = watch('salaryMin');
   const salaryMax = watch('salaryMax');
@@ -49,15 +50,6 @@ export const JobSidebarSettings = ({ canPost, isCompanyVerified, remainingJobPos
     setValue('salaryMax', max, { shouldDirty: true, shouldValidate: true });
   };
 
-  const setDeadlineAfterDays = (days: number) => {
-    const deadline = new Date();
-    deadline.setDate(deadline.getDate() + days);
-    setValue('applicationDeadline', toLocalDateInputValue(deadline), {
-      shouldDirty: true,
-      shouldValidate: true,
-    });
-  };
-
   const inputClassName =
     'w-full rounded-xl border border-outline-variant/60 bg-surface-container-low px-3 py-2.5 font-body-regular text-body-regular text-on-surface outline-none transition focus:border-primary focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50';
 
@@ -70,7 +62,7 @@ export const JobSidebarSettings = ({ canPost, isCompanyVerified, remainingJobPos
           </span>
           <div>
             <h2 className="font-job-title-card text-job-title-card font-bold text-on-surface">
-              Điều kiện tuyển dụng
+              {t("Điều kiện tuyển dụng")}
             </h2>
             <p className="mt-0.5 font-metadata-label text-metadata-label text-on-surface-variant">
               Lương, thời hạn và hình thức làm việc
@@ -80,30 +72,19 @@ export const JobSidebarSettings = ({ canPost, isCompanyVerified, remainingJobPos
 
         <div className="flex flex-col gap-5 p-space-md">
           <div className="flex flex-col gap-2">
-            <label className="font-body-compact text-body-compact font-semibold text-on-surface" htmlFor="application-deadline">
-              Hạn ứng tuyển <span className="text-error">*</span>
-            </label>
-            <input
-              id="application-deadline"
-              type="date"
-              {...register('applicationDeadline')}
-              className={inputClassName}
-              min={toLocalDateInputValue(new Date())}
-            />
-            <div className="flex flex-wrap gap-2" aria-label="Chọn nhanh hạn ứng tuyển">
-              {DEADLINE_PRESETS.map((days) => (
-                <button
-                  key={days}
-                  type="button"
-                  onClick={() => setDeadlineAfterDays(days)}
-                  className="rounded-full border border-outline-variant/60 px-3 py-1.5 font-metadata-label text-metadata-label font-medium text-on-surface-variant transition hover:border-primary/50 hover:bg-primary-fixed/40 hover:text-primary"
-                >
-                  +{days} ngày
-                </button>
-              ))}
-            </div>
-            {errors.applicationDeadline && (
-              <p className="text-sm text-error">{errors.applicationDeadline.message}</p>
+            <h3 className="font-body-compact text-body-compact font-semibold text-on-surface">Thời hạn nhận hồ sơ</h3>
+            {mode === 'edit' ? (
+              <div className="rounded-xl border border-outline-variant/60 bg-surface-container-low p-3 text-sm text-on-surface-variant">
+                {publicationStatus && <p className="font-semibold text-on-surface">{jobPublicationDisplay({ publicationStatus }).label}</p>}
+                <p className="mt-1">Hạn nhận: <time dateTime={applicationDeadline || undefined}>{formatPublicationDate(applicationDeadline)}</time></p>
+                <p className="mt-2">Lưu nội dung giữ nguyên thời hạn và trạng thái tin. Đăng lại từ Lưu trữ để mở nhận hồ sơ trong 30 ngày.</p>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-primary/20 bg-primary-fixed/30 p-3 text-sm text-on-surface-variant">
+                <p className="font-semibold text-on-surface">30 ngày từ khi {mode === 'repost' ? 'đăng lại' : 'đăng'} thành công</p>
+                <p className="mt-2">Hết thời hạn, tin tự chuyển vào Lưu trữ và ngừng nhận hồ sơ mới.</p>
+                {mode === 'repost' && <p className="mt-2">Sử dụng 1 lượt đăng. Hồ sơ đã nhận được giữ nguyên.</p>}
+              </div>
             )}
           </div>
 
@@ -111,7 +92,7 @@ export const JobSidebarSettings = ({ canPost, isCompanyVerified, remainingJobPos
             <div className="flex items-start justify-between gap-3">
               <div>
                 <label className="font-body-compact text-body-compact font-bold text-on-surface" htmlFor="salary-negotiable">
-                  Mức lương
+                  {t("Mức lương")}
                 </label>
                 <p className="mt-1 font-metadata-label text-metadata-label text-on-surface-variant">
                   Chọn khoảng lương theo triệu đồng mỗi tháng
@@ -135,7 +116,7 @@ export const JobSidebarSettings = ({ canPost, isCompanyVerified, remainingJobPos
                   }}
                   className="h-4 w-4 accent-primary"
                 />
-                Thỏa thuận
+                {t("Thỏa thuận")}
               </label>
             </div>
 
@@ -161,7 +142,7 @@ export const JobSidebarSettings = ({ canPost, isCompanyVerified, remainingJobPos
                         placeholder="Ví dụ: 20"
                       />
                       <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-metadata-label text-metadata-label text-on-surface-variant">
-                        triệu
+                        {t("triệu")}
                       </span>
                     </div>
                     {errors.salaryMin && <p className="mt-1 text-xs text-error">{errors.salaryMin.message}</p>}
@@ -186,7 +167,7 @@ export const JobSidebarSettings = ({ canPost, isCompanyVerified, remainingJobPos
                         placeholder="Ví dụ: 35"
                       />
                       <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-metadata-label text-metadata-label text-on-surface-variant">
-                        triệu
+                        {t("triệu")}
                       </span>
                     </div>
                     {errors.salaryMax && <p className="mt-1 text-xs text-error">{errors.salaryMax.message}</p>}
@@ -267,18 +248,18 @@ export const JobSidebarSettings = ({ canPost, isCompanyVerified, remainingJobPos
 
           <div className="flex flex-col gap-2">
             <label className="font-body-compact text-body-compact font-semibold text-on-surface" htmlFor="employment-type">
-              Hình thức làm việc
+              {t("Hình thức làm việc")}
             </label>
             <select id="employment-type" {...register('employmentType')} className={inputClassName}>
-              <option value="FULL_TIME">Toàn thời gian</option>
-              <option value="PART_TIME">Bán thời gian</option>
-              <option value="INTERN">Thực tập</option>
-              <option value="CONTRACT">Hợp đồng</option>
+              <option value="FULL_TIME">{t("Toàn thời gian")}</option>
+              <option value="PART_TIME">{t("Bán thời gian")}</option>
+              <option value="INTERN">{t("Thực tập")}</option>
+              <option value="CONTRACT">{t("Hợp đồng")}</option>
             </select>
-            <select aria-label="Chế độ làm việc" {...register('workMode')} className={inputClassName}>
-              <option value="ONSITE">Tại văn phòng</option>
+            <select aria-label={t("Chế độ làm việc")} {...register('workMode')} className={inputClassName}>
+              <option value="ONSITE">{t("Tại văn phòng")}</option>
               <option value="HYBRID">Kết hợp tại văn phòng và từ xa</option>
-              <option value="REMOTE">Từ xa</option>
+              <option value="REMOTE">{t("Từ xa")}</option>
             </select>
           </div>
 
@@ -287,10 +268,10 @@ export const JobSidebarSettings = ({ canPost, isCompanyVerified, remainingJobPos
               Kinh nghiệm yêu cầu
             </label>
             <select id="experience-required" {...register('experienceRequired')} className={inputClassName}>
-              <option value="Dưới 1 năm kinh nghiệm">Dưới 1 năm</option>
-              <option value="1 - 2 năm kinh nghiệm">1–2 năm</option>
-              <option value="3 - 5 năm chuyên môn">3–5 năm</option>
-              <option value="Trên 5 năm (Chuyên gia / Lead)">Trên 5 năm</option>
+              <option value="Dưới 1 năm kinh nghiệm">{t("Dưới 1 năm")}</option>
+              <option value="1 - 2 năm kinh nghiệm">{t("1–2 năm")}</option>
+              <option value="3 - 5 năm chuyên môn">{t("3–5 năm")}</option>
+              <option value="Trên 5 năm (Chuyên gia / Lead)">{t("Trên 5 năm")}</option>
             </select>
           </div>
 
@@ -310,32 +291,37 @@ export const JobSidebarSettings = ({ canPost, isCompanyVerified, remainingJobPos
       <section className="rounded-2xl border border-outline-variant/50 bg-surface-container-lowest p-space-md shadow-sm">
         <div className="mb-3">
           <h2 className="font-job-title-card text-job-title-card font-bold text-on-surface">
-            {mode === 'edit' ? 'Lưu thay đổi tin?' : 'Sẵn sàng đăng tin?'}
+            {mode === 'edit' ? 'Lưu thay đổi tin?' : mode === 'repost' ? 'Mở lại tin trong 30 ngày?' : 'Sẵn sàng đăng tin?'}
           </h2>
           <p className="mt-1 font-metadata-label text-metadata-label text-on-surface-variant">
             {mode === 'edit'
               ? 'Nội dung chỉ được cập nhật sau khi lưu.'
-              : canPost
-              ? `Công ty còn ${remainingJobPostCredits} lượt đăng tin.`
-              : isCompanyVerified
-                ? 'Công ty đã hết lượt đăng tin hiện có.'
-                : 'Xác minh công ty trước khi đăng tin.'}
+              : isBusy
+                ? 'Đang lưu tin tuyển dụng.'
+                : !isCompanyVerified
+                  ? 'Xác minh công ty trước khi đăng tin.'
+                  : hasUnlimitedJobPosts
+                    ? 'Công ty không giới hạn lượt đăng tin.'
+                    : remainingJobPostCredits > 0
+                      ? `Công ty còn ${remainingJobPostCredits} lượt đăng tin.`
+                      : t("Công ty đã hết lượt đăng tin hiện có.")}
           </p>
+          {mode !== 'edit' && isCompanyVerified && !hasUnlimitedJobPosts && remainingJobPostCredits <= 0 && <Link to="/employer/dashboard/billing" className="mt-2 inline-block text-sm font-semibold text-primary underline">{t("Xem gói dịch vụ")}</Link>}
         </div>
         <button
           type="submit"
-          disabled={isSubmitting || !canPost}
+          disabled={isBusy || !canPost}
           className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-space-md py-3 font-body-compact text-body-compact font-bold text-on-primary shadow-sm transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isSubmitting ? (
+          {isBusy ? (
             <>
               <span className="material-symbols-outlined animate-spin text-[20px]">progress_activity</span>
-              {mode === 'edit' ? 'Đang lưu thay đổi…' : 'Đang tạo tin và xử lý AI…'}
+              {mode === 'edit' ? 'Đang lưu thay đổi…' : mode === 'repost' ? 'Đang đăng lại…' : 'Đang đăng tin…'}
             </>
           ) : (
             <>
               <span className="material-symbols-outlined text-[20px]">rocket_launch</span>
-              {mode === 'edit' ? 'Lưu thay đổi' : 'Đăng tin tuyển dụng'}
+              {mode === 'edit' ? t("Lưu thay đổi") : mode === 'repost' ? 'Đăng lại · 30 ngày' : 'Đăng tin · 30 ngày'}
             </>
           )}
         </button>

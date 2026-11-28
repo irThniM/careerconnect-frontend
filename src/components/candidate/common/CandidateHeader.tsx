@@ -1,98 +1,106 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { clearAuthSession, isAuthenticated } from '../../../utils/auth';
+import { clearAuthSession, getStoredUser, isAuthenticatedAs } from '../../../utils/auth';
+import { apiFetch } from '../../../api/client';
+import CandidateNavigation from './CandidateNavigation';
+import CandidateAvatarImage from '../profile/CandidateAvatarImage';
+import { PortalHeaderIcon, SettingsShortcut } from '../../common/PortalHeaderIcon';
+import LanguageSwitcher from '../../../i18n/LanguageSwitcher';
+import NotificationBell from '../../../features/notifications/NotificationBell';
+import { CANDIDATE_PROFILE_UPDATED, getCandidateProfileSessionKey, publishCandidateDisplay, readCandidateDisplay } from '../../../utils/candidateProfileSession';
+import { useLanguage } from '../../../i18n/language';
+
 
 const CandidateHeader: React.FC = () => {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
-  const [isSignedIn, setIsSignedIn] = useState(isAuthenticated);
-  const [displayName, setDisplayName] = useState(() => localStorage.getItem('fullName') || '');
+  const [isSignedIn, setIsSignedIn] = useState(() => isAuthenticatedAs('Candidate'));
+  const [displayName, setDisplayName] = useState(() => getStoredUser('Candidate')?.fullName || '');
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(() => readCandidateDisplay()?.avatarUrl ?? null);
+  const [profileSessionKey, setProfileSessionKey] = useState(getCandidateProfileSessionKey);
 
   useEffect(() => {
     const refreshSessionDisplay = () => {
-      setIsSignedIn(isAuthenticated());
-      setDisplayName(localStorage.getItem('fullName') || '');
+      setIsSignedIn(isAuthenticatedAs('Candidate'));
+      const display = readCandidateDisplay();
+      setDisplayName(display?.fullName ?? getStoredUser('Candidate')?.fullName ?? '');
+      setAvatarUrl(display?.avatarUrl ?? null);
+      setProfileSessionKey(getCandidateProfileSessionKey());
     };
 
     window.addEventListener('auth-session-updated', refreshSessionDisplay);
-    return () => window.removeEventListener('auth-session-updated', refreshSessionDisplay);
+    window.addEventListener(CANDIDATE_PROFILE_UPDATED, refreshSessionDisplay);
+    window.addEventListener('storage', refreshSessionDisplay);
+    return () => {
+      window.removeEventListener('auth-session-updated', refreshSessionDisplay);
+      window.removeEventListener(CANDIDATE_PROFILE_UPDATED, refreshSessionDisplay);
+      window.removeEventListener('storage', refreshSessionDisplay);
+    };
   }, []);
 
+  useEffect(() => {
+    if (!profileSessionKey) return;
+    let active = true;
+    const controller = new AbortController();
+    apiFetch('CandidateProfile/me', { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const profile = await response.json() as { fullName?: unknown; avatarUrl?: unknown; updatedAt?: unknown };
+        if (active && getCandidateProfileSessionKey() === profileSessionKey && typeof profile.fullName === 'string'
+          && typeof profile.updatedAt === 'string' && (profile.avatarUrl == null || typeof profile.avatarUrl === 'string')) {
+          publishCandidateDisplay(profileSessionKey, { fullName: profile.fullName, avatarUrl: profile.avatarUrl as string | null, updatedAt: profile.updatedAt });
+        }
+      })
+      .catch(() => { /* Keep initials and existing display information when the profile is unavailable. */ });
+    return () => { active = false; controller.abort(); };
+  }, [profileSessionKey]);
+
   const handleLogout = () => {
-    clearAuthSession();
+    clearAuthSession('Candidate');
     setIsSignedIn(false);
     setDisplayName('');
+    setAvatarUrl(null);
     navigate('/login');
   };
 
   return (
-    <header className="fixed top-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-      <div className="bg-surface-container-high/60 py-space-2xs px-gutter-mobile lg:px-gutter-desktop">
-        <div className="max-w-layout-container-max mx-auto flex items-center justify-between font-metadata-label text-metadata-label text-on-surface-variant">
-          <div className="flex items-center gap-space-xs">
-            <span className="material-symbols-outlined text-[16px] text-primary">work</span>
-            <span>Khám phá cơ hội nghề nghiệp và kết nối với nhà tuyển dụng trên CareerConnect</span>
-          </div>
-          <div className="hidden md:flex items-center gap-space-lg">
-            <span>Hotline: <strong className="text-on-surface font-semibold">1900 6868</strong></span>
-            <span className="h-3 w-px bg-outline-variant"></span>
-            <Link to="#" className="hover:text-primary transition-colors">Trung tâm trợ giúp</Link>
-          </div>
-        </div>
-      </div>
-      
-      <div className="h-16 max-w-layout-container-max mx-auto px-gutter-mobile lg:px-gutter-desktop flex items-center justify-between gap-space-md">
-        <div className="flex items-center gap-space-md">
-          <Link to="/" className="flex shrink-0 items-center gap-space-xs">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-black text-on-primary shadow-sm">C</span>
-            <div className="flex flex-col">
-              <span className="font-headline-md text-headline-md font-bold tracking-tight text-primary leading-none">CareerConnect</span>
-              <span className="font-tag-chip text-tag-chip font-medium text-on-surface-variant uppercase tracking-wider">Cổng việc làm &amp; kết nối nghề nghiệp</span>
-            </div>
-          </Link>
-          
-          <nav className="hidden lg:flex items-center gap-1 ml-space-md">
-            <Link to="/jobs" className={`rounded-lg px-3 py-2 text-sm transition-colors ${location.pathname.startsWith('/jobs') && location.pathname !== '/jobs/recommended' ? 'bg-primary-fixed font-bold text-on-primary-fixed' : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'}`}>Việc làm</Link>
-            {isSignedIn && <Link to="/jobs/recommended" className={`rounded-lg px-3 py-2 text-sm transition-colors ${location.pathname === '/jobs/recommended' ? 'bg-primary-fixed font-bold text-on-primary-fixed' : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'}`}>Gợi ý cho bạn</Link>}
-            <Link to={isSignedIn ? '/profile' : '/login'} className={`rounded-lg px-3 py-2 text-sm transition-colors ${location.pathname === '/profile' ? 'bg-primary-fixed font-bold text-on-primary-fixed' : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'}`}>Hồ sơ ứng viên</Link>
-            {isSignedIn && <Link to="/applications" className={`rounded-lg px-3 py-2 text-sm transition-colors ${location.pathname === '/applications' ? 'bg-primary-fixed font-bold text-on-primary-fixed' : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'}`}>Đã ứng tuyển</Link>}
-          </nav>
-        </div>
-        
-        <div className="flex items-center gap-space-sm">
-          {!isSignedIn && (
-            <Link to="/employer" className="hidden sm:flex items-center gap-space-2xs px-space-sm py-space-xs rounded-xl bg-surface-container-high text-primary hover:bg-surface-variant transition-colors font-body-compact text-body-compact font-semibold">
-              <span>Dành cho NTD</span>
-              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-            </Link>
-          )}
+    <header className="cc-candidate-header sticky top-0 z-50 shrink-0 border-b border-outline-variant bg-surface">
+      <div className="cc-site-width grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 xl:grid-cols-[auto_minmax(0,1fr)_auto] xl:gap-x-6">
+        <Link to="/" aria-label={t("Trang chủ CareerConnect")} className="col-start-1 row-start-1 flex h-16 min-w-0 items-center gap-2 rounded-lg text-primary transition-colors hover:text-on-surface focus-visible:outline-primary">
+          <span className="grid size-8 shrink-0 place-items-center rounded-sm bg-primary text-sm font-bold text-on-primary">C</span>
+          <span className="truncate text-base font-bold tracking-tight text-on-surface sm:text-lg">CareerConnect</span>
+        </Link>
 
-          {/* --- KHU VỰC THAY ĐỔI: TỰ ĐỘNG ĐỔI TRẠNG THÁI KHI ĐÃ ĐĂNG NHẬP --- */}
-          {isSignedIn ? (
-            <div className="flex items-center gap-3 pl-2 border-l border-outline-variant">
-              <Link to="/profile" className="flex items-center gap-2 rounded-full hover:opacity-80" aria-label="Mở hồ sơ ứng viên" title="Hồ sơ của tôi">
-                <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-sm shadow-sm">
-                  {(displayName || 'U').charAt(0).toUpperCase()}
-                </div>
-                <span className="hidden md:inline font-semibold text-on-surface text-sm">
-                  {displayName}
-                </span>
-              </Link>
-              <button 
-                onClick={handleLogout}
-                className="px-3 py-1.5 rounded-xl bg-surface-container hover:bg-error-container hover:text-on-error-container text-on-surface-variant transition-colors text-xs font-semibold flex items-center gap-1"
-                title="Đăng xuất"
-              >
-                <span className="material-symbols-outlined text-[16px]">logout</span>
-                <span className="hidden sm:inline">Đăng xuất</span>
-              </button>
+        <CandidateNavigation key={location.key} signedIn={isSignedIn} />
+
+        <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1.5 sm:gap-2 xl:col-start-3">
+          {isSignedIn ? <>
+            <Link to="/profile" aria-label={t("Mở hồ sơ ứng viên")} title={t("Hồ sơ của tôi")}
+              className="flex min-w-0 items-center gap-2 rounded-lg px-1 py-1 text-on-surface transition-colors hover:bg-surface-container-high focus-visible:outline-primary">
+              <CandidateAvatarImage url={avatarUrl} name={displayName} className="h-8 w-8 shrink-0 rounded-full text-sm shadow-sm" />
+              <span className="hidden max-w-24 truncate text-sm font-semibold md:inline">{displayName}</span>
+            </Link>
+            <div className="hidden sm:block">
+              <PortalHeaderIcon to="/profile/ai-credits?view=cart" label={t("Giỏ hàng CV")} title={t("Giỏ hàng CV")} icon="shopping_cart" />
             </div>
-          ) : (
-            <>
-              <Link to="/login" className="px-space-sm py-space-xs rounded-xl font-body-compact text-body-compact font-medium text-on-surface-variant hover:text-on-surface transition-colors">Đăng nhập</Link>
-              <Link to="/register" className="px-space-md py-space-xs rounded-xl bg-primary hover:bg-primary-container text-on-primary font-body-compact text-body-compact font-semibold transition-all shadow-[0_1px_4px_rgba(0,40,142,0.2)]">Đăng ký</Link>
-            </>
-          )}
+            <NotificationBell portal="Candidate" />
+            <LanguageSwitcher />
+            <SettingsShortcut portal="Candidate" />
+            <button type="button" onClick={handleLogout} title={t("Đăng xuất")} aria-label={t("Đăng xuất")}
+              className="hidden h-9 items-center gap-1 rounded-lg border border-outline-variant px-2.5 text-xs font-semibold text-on-surface-variant transition-colors hover:bg-error-container hover:text-on-error-container focus-visible:outline-primary sm:inline-flex">
+              <span className="material-symbols-outlined text-base" aria-hidden="true">logout</span>
+              <span className="hidden 2xl:inline">{t("Đăng xuất")}</span>
+            </button>
+          </> : <>
+            <LanguageSwitcher />
+            <Link to="/employer" className="hidden items-center gap-1 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold text-primary transition-colors hover:bg-surface-container-high md:inline-flex">
+              {t("Dành cho NTD")}
+              <span className="material-symbols-outlined text-base" aria-hidden="true">arrow_forward</span>
+            </Link>
+            <Link to="/login" className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface">{t("Đăng nhập")}</Link>
+            <Link to="/register" className="whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-container hover:text-on-primary-container">{t("Đăng ký")}</Link>
+          </>}
         </div>
       </div>
     </header>

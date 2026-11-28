@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/language';
 type LoadingOverlayProps = {
   isOpen: boolean;
   title: string;
@@ -5,6 +6,7 @@ type LoadingOverlayProps = {
 };
 
 export default function LoadingOverlay({ isOpen, title, description }: LoadingOverlayProps) {
+  const { t } = useLanguage();
   if (!isOpen) return null;
 
   return (
@@ -20,7 +22,7 @@ export default function LoadingOverlay({ isOpen, title, description }: LoadingOv
         </div>
         <h2 className="text-lg font-bold text-slate-900">{title}</h2>
         {description && <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>}
-        <p className="mt-5 text-xs font-medium text-slate-400">Vui lòng chờ trong giây lát…</p>
+        <p className="mt-5 text-xs font-medium text-slate-400">{t("Vui lòng chờ trong giây lát…")}</p>
       </div>
     </div>
   );

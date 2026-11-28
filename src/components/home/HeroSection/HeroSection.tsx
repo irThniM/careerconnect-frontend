@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useLanguage } from '../../../i18n/language';
+
 
 const HeroSection: React.FC = () => {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [keyword, setKeyword] = useState('');
   const [location, setLocation] = useState('');
@@ -80,8 +83,8 @@ const HeroSection: React.FC = () => {
                 onChange={(event) => setEmploymentType(event.target.value)}
               >
                 <option value="">Hình thức việc làm</option>
-                <option value="FULL_TIME">Toàn thời gian</option>
-                <option value="PART_TIME">Bán thời gian</option>
+                <option value="FULL_TIME">{t("Toàn thời gian")}</option>
+                <option value="PART_TIME">{t("Bán thời gian")}</option>
               </select>
               <span className="material-symbols-outlined text-[16px] text-outline pointer-events-none absolute right-2">expand_more</span>
             </div>
@@ -94,10 +97,10 @@ const HeroSection: React.FC = () => {
                 value={workMode}
                 onChange={(event) => setWorkMode(event.target.value)}
               >
-                <option value="">Chế độ làm việc</option>
-                <option value="ONSITE">Tại văn phòng</option>
+                <option value="">{t("Chế độ làm việc")}</option>
+                <option value="ONSITE">{t("Tại văn phòng")}</option>
                 <option value="HYBRID">Hybrid</option>
-                <option value="REMOTE">Từ xa</option>
+                <option value="REMOTE">{t("Từ xa")}</option>
               </select>
               <span className="material-symbols-outlined text-[16px] text-outline pointer-events-none absolute right-2">expand_more</span>
             </div>
@@ -105,7 +108,7 @@ const HeroSection: React.FC = () => {
             {/* Submit CTA Button */}
             <div className="md:col-span-2">
               <button className="w-full h-11 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-body-regular text-body-regular font-bold flex items-center justify-center gap-space-2xs transition-all shadow-md active:scale-98" type="submit">
-                <span>Tìm kiếm</span>
+                <span>{t("Tìm kiếm")}</span>
                 <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
               </button>
             </div>

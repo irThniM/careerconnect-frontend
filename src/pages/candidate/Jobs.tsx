@@ -1,18 +1,27 @@
 import React, { useCallback, useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { getJobDetails, searchJobs, type JobDetails, type JobSearchResponse } from '../../api/jobs';
+import { getJobDetails, searchCandidateJobMatches, searchJobs, type JobDetails, type JobSearchResponse } from '../../api/jobs';
 import JobFiltersSidebar from '../../components/candidate/jobs/JobFiltersSidebar';
 import JobSearchHeader from '../../components/candidate/jobs/JobSearchHeader';
 import JobSearchResults from '../../components/candidate/jobs/JobSearchResults';
 import { emptyJobSearchForm, readJobSearchForm, toJobSearchParams, type JobSearchForm } from '../../components/candidate/jobs/jobSearchForm';
+import { usePortalPreferences } from '../../features/settings/usePortalSettings';
+import SavedJobSearches from '../../features/settings/SavedJobSearches';
+import { useLanguage } from '../../i18n/language';
+import { useAuthSession } from '../../hooks/useAuthSession';
+
 
 const PAGE_SIZE = 9;
 const emptyResults: JobSearchResponse = { items: [], page: 1, pageSize: PAGE_SIZE, totalCount: 0 };
 
-type SearchState = { searchKey: string | null; results: JobSearchResponse; error: string };
+type SearchState = { requestKey: string | null; results: JobSearchResponse; error: string; personalized: boolean };
 type DetailsState = { jobId: number; details: JobDetails | null; error: string };
 
 const Jobs: React.FC = () => {
+  const { t, locale } = useLanguage();
+  const session = useAuthSession('Candidate');
+  const sessionKey = session.isAuthenticated ? session.sessionKey : null;
+  const { preferences: { jobPageSize } } = usePortalPreferences('Candidate');
   const [searchParams, setSearchParams] = useSearchParams();
   const searchKey = searchParams.toString();
   const [draftState, setDraftState] = useState(() => ({ searchKey, form: readJobSearchForm(new URLSearchParams(searchKey)) }));
@@ -24,31 +33,49 @@ const Jobs: React.FC = () => {
     });
   }, [searchKey]);
 
-  const [searchState, setSearchState] = useState<SearchState>({ searchKey: null, results: emptyResults, error: '' });
-  const loading = searchState.searchKey !== searchKey;
+  const [searchState, setSearchState] = useState<SearchState>({ requestKey: null, results: emptyResults, error: '', personalized: false });
+  const [retry, setRetry] = useState(0);
+  const requestKey = JSON.stringify([sessionKey, jobPageSize, searchKey, retry]);
+  const loading = searchState.requestKey !== requestKey;
   const results = loading ? emptyResults : searchState.results;
   const error = loading ? '' : searchState.error;
+  const personalized = !loading && searchState.personalized;
+  const appliedFilters = toJobSearchParams(readJobSearchForm(searchParams));
   const [selectedJobId, setSelectedJobId] = useState<number | null>(null);
   const [detailsState, setDetailsState] = useState<DetailsState>({ jobId: 0, details: null, error: '' });
 
   useEffect(() => {
     const current = new URLSearchParams(searchKey);
     const filters = readJobSearchForm(current);
-    const page = Math.max(1, Number(current.get('page') ?? 1) || 1);
-    let active = true;
-    searchJobs({
+    const requestedPage = Number(current.get('page') ?? 1);
+    const page = Number.isInteger(requestedPage) && requestedPage >= 1 && requestedPage <= 2_147_483_647 ? requestedPage : 1;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const request = {
       ...filters,
       salaryMin: filters.salaryMin === null ? undefined : Math.round(filters.salaryMin * 1_000_000),
       salaryMax: filters.salaryMax === null ? undefined : Math.round(filters.salaryMax * 1_000_000),
       page,
-      pageSize: PAGE_SIZE,
-    })
-      .then((data) => { if (active) setSearchState({ searchKey, results: data, error: '' }); })
-      .catch((requestError: unknown) => {
-        if (active) setSearchState({ searchKey, results: emptyResults, error: requestError instanceof Error ? requestError.message : 'Không thể tải danh sách việc làm.' });
-      });
-    return () => { active = false; };
-  }, [searchKey]);
+      pageSize: jobPageSize,
+    };
+
+    async function load() {
+      try {
+        const matches = sessionKey === null ? null : await searchCandidateJobMatches(request, signal);
+        if (signal.aborted) return;
+        const results = matches ?? await searchJobs(request, signal);
+        if (!signal.aborted) setSearchState({ requestKey, results, error: '', personalized: matches !== null });
+      } catch (requestError) {
+        if (!signal.aborted) setSearchState({
+          requestKey, results: emptyResults, personalized: false,
+          error: requestError instanceof Error ? requestError.message : 'Không thể tải danh sách việc làm.',
+        });
+      }
+    }
+
+    void load();
+    return () => controller.abort();
+  }, [jobPageSize, requestKey, searchKey, sessionKey]);
 
   const selectedJob = results.items.find((job) => job.id === selectedJobId) ?? results.items[0] ?? null;
   const selectedDetailsId = selectedJob?.id ?? null;
@@ -79,12 +106,22 @@ const Jobs: React.FC = () => {
   };
 
   return (
-    <section className="flex-1 bg-background pb-space-2xl">
-      <div className="mx-auto w-full max-w-layout-container-max px-gutter-mobile pt-space-xl lg:px-gutter-desktop">
-        <JobSearchHeader form={form} loading={loading} totalCount={results.totalCount} onKeywordChange={(keyword) => setForm((current) => ({ ...current, keyword }))} onSubmit={submitSearch}/>
-        <div className="grid grid-cols-1 items-start gap-space-md xl:grid-cols-[280px_minmax(0,1fr)]">
+    <section className="cc-jobs flex-1 bg-background pb-space-2xl">
+      <JobSearchHeader form={form} personalized={personalized} onKeywordChange={(keyword) => setForm((current) => ({ ...current, keyword }))} onSubmit={submitSearch}/>
+      <div className="cc-site-width pt-6">
+        {!loading && !error && <p className="mb-3 text-sm font-medium text-on-surface-variant" role="status">
+          {results.totalCount.toLocaleString(locale)}{' '}{t("kết quả")}
+        </p>}
+        {form.companyId && <button type="button" onClick={() => setSearchParams(toJobSearchParams({ ...form, companyId: undefined }))}
+          className="mb-4 rounded-sm border border-outline-variant bg-surface px-3 py-2 text-sm font-semibold text-primary hover:underline">{t("Bỏ lọc theo doanh nghiệp")}</button>}
+        <div className="mb-4 empty:hidden">
+          <SavedJobSearches appliedQuery={appliedFilters.toString()} />
+        </div>
+        <div className="grid grid-cols-1 items-start gap-space-md xl:grid-cols-[clamp(14rem,18vw,17.5rem)_minmax(0,1fr)]">
           <JobFiltersSidebar filters={form} onChange={setForm} onApply={applySearch} onReset={resetSearch}/>
-          <JobSearchResults loading={loading} error={error} results={results} selectedJob={selectedJob} selectedDetails={selectedDetails} detailsLoading={detailsLoading} detailsError={detailsError} onSelectJob={setSelectedJobId} onResetSearch={resetSearch} onPageChange={goToPage}/>
+          <JobSearchResults loading={loading} error={error} results={results} personalized={personalized} hasFilters={appliedFilters.size > 0}
+            selectedJob={selectedJob} selectedDetails={selectedDetails} detailsLoading={detailsLoading} detailsError={detailsError}
+            onSelectJob={setSelectedJobId} onResetSearch={resetSearch} onPageChange={goToPage} onRetry={() => setRetry(current => current + 1)} />
         </div>
       </div>
     </section>

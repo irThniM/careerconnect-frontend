@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { useLanguage } from '../../../i18n/language';
+
 
 interface Props {
   email: string;
@@ -11,6 +13,7 @@ interface Props {
 }
 
 const RegisterStep2: React.FC<Props> = ({ email, otpCode, setOtpCode, handleOtpSubmit, handleResend, isLoading, errorMsg }) => {
+  const { t } = useLanguage();
   const [countdown, setCountdown] = useState(120);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -66,7 +69,7 @@ const RegisterStep2: React.FC<Props> = ({ email, otpCode, setOtpCode, handleOtpS
         <span className="material-symbols-outlined text-[36px] relative z-10">mark_email_unread</span>
       </div>
       
-      <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3 tracking-tight">Xác thực Email</h2>
+      <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3 tracking-tight">{t("Xác thực Email")}</h2>
       <p className="text-slate-500 text-sm mb-8 leading-relaxed px-4">
         Vui lòng nhập mã OTP 6 số đã được gửi tới <br/>
         <strong className="text-slate-800 font-semibold">{email}</strong>
@@ -76,7 +79,7 @@ const RegisterStep2: React.FC<Props> = ({ email, otpCode, setOtpCode, handleOtpS
       {errorMsg && (
         <div className="text-rose-600 text-[13px] font-medium mb-6 bg-rose-50 p-3.5 rounded-xl border border-rose-100 flex items-center justify-center gap-2">
             <span className="material-symbols-outlined text-[18px]">error</span>
-            {errorMsg}
+            {t(errorMsg)}
         </div>
       )}
       
@@ -108,20 +111,20 @@ const RegisterStep2: React.FC<Props> = ({ email, otpCode, setOtpCode, handleOtpS
           {isLoading ? (
             <>
               <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-              Đang xác thực...
+              {t("Đang xác thực...")}
             </>
-          ) : 'Xác nhận OTP'}
+          ) : t("Xác nhận OTP")}
         </button>
       </form>
       
       {/* PHẦN GỬI LẠI MÃ */}
       <div className="mt-8 pt-6 border-t border-slate-100">
         <p className="text-sm text-slate-500">
-          Chưa nhận được mã?{' '}
+          {t("Chưa nhận được mã?")}{' '}
           {countdown > 0 ? (
             <span className="text-slate-400 font-bold ml-1">Gửi lại sau ({countdown}s)</span>
           ) : (
-            <button type="button" onClick={(e) => { handleResend(e); setCountdown(120); }} className="text-[#00b14f] font-bold hover:underline ml-1 transition-colors">Gửi lại ngay</button>
+            <button type="button" onClick={(e) => { handleResend(e); setCountdown(120); }} className="text-[#00b14f] font-bold hover:underline ml-1 transition-colors">{t("Gửi lại ngay")}</button>
           )}
         </p>
       </div>

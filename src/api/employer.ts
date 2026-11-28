@@ -5,6 +5,7 @@ export type EmployerDashboardJob = {
   title: string;
   position: string;
   status: string;
+  publicationStatus?: string;
   createdAt: string;
   applicationDeadline: string | null;
   applicationCount: number;
@@ -12,20 +13,25 @@ export type EmployerDashboardJob = {
 
 export type EmployerDashboard = {
   companyName: string;
+  companyLogoUrl?: string | null;
+  memberAvatarUrl?: string | null;
+  memberRole?: string;
   companyStatus: string;
+  companyVerified: boolean;
   jobPostCreditsRemaining: number;
   hasUnlimitedJobPosts: boolean;
   totalJobs: number;
   openJobs: number;
   pendingJobs: number;
+  expiredJobs?: number;
+  closedJobs?: number;
   recentJobs: EmployerDashboardJob[];
 };
 
-export type EmployerJobEdit = {
+export type EmployerJobContent = {
   title: string;
   position: string;
   categoryId: number | null;
-  applicationDeadline: string | null;
   employmentType: string;
   workMode: string;
   quantity: number;
@@ -41,49 +47,108 @@ export type EmployerJobEdit = {
   requiredSkillIds: number[];
 };
 
-async function readEmployerError(response: Response): Promise<string> {
-  try {
-    const body = await response.json() as { message?: string };
-    return body.message || `Máy chủ trả về lỗi ${response.status}.`;
-  } catch {
-    return `Máy chủ trả về lỗi ${response.status}.`;
+export type EmployerJobEdit = EmployerJobContent & {
+  applicationDeadline: string | null;
+  publicationStatus: string;
+};
+
+export class EmployerRequestError extends Error {
+  status: number;
+  code?: string;
+
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = 'EmployerRequestError';
+    this.status = status;
+    this.code = code;
   }
 }
 
-export async function getEmployerDashboard(): Promise<EmployerDashboard> {
-  const response = await apiFetch('EmployerJob/dashboard');
-  if (!response.ok) {
-    let message = `Máy chủ trả về lỗi ${response.status}.`;
+async function readEmployerError(response: Response): Promise<EmployerRequestError> {
+  let message = `Máy chủ trả về lỗi ${response.status}.`;
+  let code: string | undefined;
+  try {
+    const raw = await response.text();
     try {
-      const body = await response.json() as { message?: string };
-      message = body.message || message;
+      const body = JSON.parse(raw) as { message?: string; code?: string; errors?: Record<string, unknown> };
+      const validationMessage = body.errors && typeof body.errors === 'object'
+        ? Object.values(body.errors).flatMap((value) => Array.isArray(value) ? value : [])
+          .find((value): value is string => typeof value === 'string' && value.trim().length > 0)
+        : undefined;
+      message = body.message || validationMessage || message;
+      code = body.code;
     } catch {
-      // Keep the status based fallback when the response isn't JSON.
+      message = raw || message;
     }
-    throw new Error(message);
+  } catch {
+    // Keep the status based fallback when the response body cannot be read.
   }
+  return new EmployerRequestError(message, response.status, code);
+}
+
+// Publication dates and status are server-owned, including when a caller has
+// loaded an editable job that also contains publication metadata.
+export function employerJobContentPayload(job: EmployerJobContent): EmployerJobContent {
+  return {
+    title: job.title,
+    position: job.position,
+    categoryId: job.categoryId,
+    employmentType: job.employmentType,
+    workMode: job.workMode,
+    quantity: job.quantity,
+    salaryMin: job.salaryMin,
+    salaryMax: job.salaryMax,
+    isSalaryNegotiable: job.isSalaryNegotiable,
+    experienceRequired: job.experienceRequired,
+    educationRequired: job.educationRequired,
+    location: job.location,
+    jobDescription: job.jobDescription,
+    jobRequirements: job.jobRequirements,
+    jobBenefits: job.jobBenefits,
+    requiredSkillIds: job.requiredSkillIds,
+  };
+}
+
+export async function getEmployerDashboard(signal?: AbortSignal): Promise<EmployerDashboard> {
+  const response = await apiFetch('EmployerJob/dashboard', { signal });
+  if (!response.ok) throw await readEmployerError(response);
 
   return response.json() as Promise<EmployerDashboard>;
 }
 
 export async function getEmployerJobForEdit(jobId: string): Promise<EmployerJobEdit> {
   const response = await apiFetch(`EmployerJob/${encodeURIComponent(jobId)}/edit`);
-  if (!response.ok) throw new Error(await readEmployerError(response));
+  if (!response.ok) throw await readEmployerError(response);
   return response.json() as Promise<EmployerJobEdit>;
 }
 
-export async function updateEmployerJob(jobId: string, payload: EmployerJobEdit): Promise<void> {
+export async function updateEmployerJob(jobId: string, payload: EmployerJobContent): Promise<void> {
   const response = await apiFetch(`EmployerJob/${encodeURIComponent(jobId)}`, {
     method: 'PUT',
-    body: JSON.stringify(payload),
+    body: JSON.stringify(employerJobContentPayload(payload)),
   });
-  if (!response.ok) throw new Error(await readEmployerError(response));
+  if (!response.ok) throw await readEmployerError(response);
 }
 
-export async function extendEmployerJobDeadline(jobId: number, applicationDeadline: string): Promise<void> {
-  const response = await apiFetch(`EmployerJob/${jobId}/deadline`, {
-    method: 'PUT',
-    body: JSON.stringify({ applicationDeadline: `${applicationDeadline}T00:00:00Z` }),
+export async function createEmployerJob(payload: EmployerJobContent): Promise<void> {
+  const response = await apiFetch('EmployerJob/create', {
+    method: 'POST',
+    body: JSON.stringify(employerJobContentPayload(payload)),
   });
-  if (!response.ok) throw new Error(await readEmployerError(response));
+  if (!response.ok) throw await readEmployerError(response);
+}
+
+export async function repostEmployerJob(jobId: string, payload: EmployerJobContent): Promise<void> {
+  const response = await apiFetch(`EmployerJob/${encodeURIComponent(jobId)}/repost`, {
+    method: 'POST',
+    body: JSON.stringify(employerJobContentPayload(payload)),
+  });
+  if (!response.ok) throw await readEmployerError(response);
+}
+
+export async function closeEmployerJob(jobId: number): Promise<void> {
+  const response = await apiFetch(`EmployerJob/${encodeURIComponent(jobId)}/close`, {
+    method: 'PUT',
+  });
+  if (!response.ok) throw await readEmployerError(response);
 }

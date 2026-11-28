@@ -12,7 +12,6 @@ export const createJobSchema = z
     jobBenefits: z.string().optional(),
 
     categoryId: z.number().nullable().optional(),
-    applicationDeadline: z.string().min(1, 'Vui lòng chọn hạn ứng tuyển'),
 
     employmentType: z.string().min(1),
     workMode: z.string().min(1),

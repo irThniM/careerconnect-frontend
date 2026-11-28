@@ -8,9 +8,16 @@ export type CompanyPackage = {
   durationDays: number;
   memberLimit: number | null;
   jobPostLimit: number | null;
+  upgradeDiscountPercent: number;
+  promotionName: string | null;
+  promotionDiscountPercent: number;
+  promotionStartsAt: string | null;
+  promotionEndsAt: string | null;
+  promotionIsActive: boolean;
 };
 
 export type CompanySubscription = {
+  packagePrice: number;
   packageName: string;
   status: string;
   startAt: string | null;
@@ -26,6 +33,15 @@ export type CompanyPaymentStatus = {
   packageName: string;
   createdAt: string;
   completedAt: string | null;
+  currency: string;
+  providerTransactionNo: string | null;
+};
+
+export type PaymentHistory = {
+  companyName: string;
+  taxCode: string | null;
+  items: CompanyPaymentStatus[];
+  totalCount: number;
 };
 
 async function errorMessage(response: Response): Promise<string> {
@@ -37,31 +53,39 @@ async function errorMessage(response: Response): Promise<string> {
   }
 }
 
-export async function getCompanyPackages(): Promise<CompanyPackage[]> {
-  const response = await apiFetch('company/billing/packages');
+export async function getCompanyPackages(signal?: AbortSignal): Promise<CompanyPackage[]> {
+  const response = await apiFetch('company/billing/packages', { signal });
   if (!response.ok) throw new Error(await errorMessage(response));
   return response.json() as Promise<CompanyPackage[]>;
 }
 
-export async function getCurrentCompanySubscription(): Promise<CompanySubscription | null> {
-  const response = await apiFetch('company/billing/current');
+export async function getCurrentCompanySubscription(signal?: AbortSignal): Promise<CompanySubscription | null> {
+  const response = await apiFetch('company/billing/current', { signal });
   if (!response.ok) throw new Error(await errorMessage(response));
   // ASP.NET Core can return 204 when there is no active subscription (Ok(null)).
   if (response.status === 204) return null;
   return response.json() as Promise<CompanySubscription | null>;
 }
 
-export async function createCompanyCheckout(packageId: number): Promise<{ transactionRef: string; checkoutUrl: string }> {
+export async function createCompanyCheckout(packageId: number, expectedAmount: number): Promise<{ transactionRef: string; checkoutUrl: string }> {
   const response = await apiFetch('company/billing/checkout', {
     method: 'POST',
-    body: JSON.stringify({ packageId }),
+    body: JSON.stringify({ packageId, expectedAmount }),
   });
   if (!response.ok) throw new Error(await errorMessage(response));
   return response.json() as Promise<{ transactionRef: string; checkoutUrl: string }>;
 }
 
-export async function getCompanyPaymentStatus(transactionRef: string): Promise<CompanyPaymentStatus> {
-  const response = await apiFetch(`company/billing/payments/${encodeURIComponent(transactionRef)}`);
+export async function getCompanyPaymentStatus(transactionRef: string, signal?: AbortSignal): Promise<CompanyPaymentStatus> {
+  const response = await apiFetch(`company/billing/payments/${encodeURIComponent(transactionRef)}`, { signal });
   if (!response.ok) throw new Error(await errorMessage(response));
   return response.json() as Promise<CompanyPaymentStatus>;
+}
+
+export async function getCompanyPaymentHistory(status: string, page: number, signal: AbortSignal): Promise<PaymentHistory> {
+  const query = new URLSearchParams({ page: String(page) });
+  if (status) query.set('status', status);
+  const response = await apiFetch(`company/billing/payments?${query}`, { signal });
+  if (!response.ok) throw new Error(await errorMessage(response));
+  return response.json() as Promise<PaymentHistory>;
 }

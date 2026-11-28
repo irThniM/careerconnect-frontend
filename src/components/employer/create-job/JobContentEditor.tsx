@@ -1,7 +1,10 @@
 import { useFormContext } from 'react-hook-form';
 import type { CreateJobFormValues } from '../../../utils/createJobSchema';
+import { useLanguage } from '../../../i18n/language';
+
 
 export const JobContentEditor = () => {
+  const { t } = useLanguage();
   const {
     register,
     watch,
@@ -23,7 +26,7 @@ export const JobContentEditor = () => {
         </span>
         <div>
           <h2 className="font-job-title-card text-job-title-card font-bold text-on-surface">
-            Nội dung tuyển dụng
+            {t("Nội dung tuyển dụng")}
           </h2>
           <p className="mt-0.5 font-metadata-label text-metadata-label text-on-surface-variant">
             Viết cụ thể để ứng viên hiểu rõ công việc và quyền lợi.
@@ -35,7 +38,7 @@ export const JobContentEditor = () => {
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="font-body-compact text-body-compact font-semibold text-on-surface" htmlFor="job-description">
-              Mô tả công việc <span className="text-error">*</span>
+              {t("Mô tả công việc")}{' '}<span className="text-error">*</span>
             </label>
             <span className={`font-metadata-label text-metadata-label ${jobDescription.trim().length >= 50 ? 'text-secondary' : 'text-on-surface-variant'}`}>
               {jobDescription.trim().length}/50 ký tự tối thiểu
@@ -59,7 +62,7 @@ export const JobContentEditor = () => {
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="font-body-compact text-body-compact font-semibold text-on-surface" htmlFor="job-requirements">
-              Yêu cầu ứng viên <span className="text-error">*</span>
+              {t("Yêu cầu ứng viên")}{' '}<span className="text-error">*</span>
             </label>
             <span className={`font-metadata-label text-metadata-label ${jobRequirements.trim().length >= 50 ? 'text-secondary' : 'text-on-surface-variant'}`}>
               {jobRequirements.trim().length}/50 ký tự tối thiểu

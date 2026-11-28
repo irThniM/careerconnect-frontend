@@ -1,35 +1,63 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { formatSalaryRange } from '../../../api/jobs';
-import type { HomeJob, HomeJobsState } from './homeTypes';
-import { getInitials } from './homeTypes';
+import { formatDate, formatSalaryRange, workModeLabel } from '../../../api/jobs';
+import { getInitials, type HomeJob } from './homeTypes';
+import HomeIcon from './HomeIcon';
+import { useLanguage } from '../../../i18n/language';
+import SaveJobButton from '../../../features/saved-jobs/SaveJobButton';
 
+
+// Adapted from Bordful's JobCardRow under the MIT license (THIRD_PARTY_NOTICES.md).
 function JobRow({ job }: { job: HomeJob }) {
-  return (
-    <article className="group rounded-xl border border-slate-200 bg-white p-4 transition hover:border-blue-200 hover:shadow-md sm:p-5">
-      <div className="flex items-start gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-sm font-extrabold text-blue-900">{getInitials(job.companyName)}</div>
-        <div className="min-w-0 flex-1">
-          <Link to={`/jobs/${job.id}`} className="line-clamp-2 font-semibold leading-5 text-slate-900 group-hover:text-blue-900">{job.title}</Link>
-          <p className="mt-1 truncate text-sm text-slate-500">{job.companyName}{job.industry ? ` · ${job.industry}` : ''}</p>
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-600"><span className="inline-flex items-center gap-1"><span className="material-symbols-outlined text-base text-blue-800">location_on</span>{job.location || 'Chưa cập nhật địa điểm'}</span><span className="inline-flex items-center gap-1"><span className="material-symbols-outlined text-base text-blue-800">work</span>{job.experienceRequired || 'Chưa yêu cầu kinh nghiệm'}</span></div>
-          {job.requiredSkills.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{job.requiredSkills.slice(0, 3).map((skill) => <span key={skill} className="rounded-md bg-slate-100 px-2 py-1 text-[11px] text-slate-600">{skill}</span>)}</div>}
-        </div>
-        <span className="hidden shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 sm:inline-flex">{formatSalaryRange(job.salaryMin, job.salaryMax, job.isSalaryNegotiable)}</span>
+  const { t, locale } = useLanguage();
+  const meta = [job.companyName, job.location].filter(part => part && part.length > 0);
+  return <li className="min-w-0 border-t border-outline-variant">
+    <article className="relative flex h-full min-w-0 items-start gap-3 px-2 py-4 transition-colors hover:bg-surface-container-low has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-[-2px] has-[a:focus-visible]:outline-primary sm:px-3">
+      <span className="grid size-10 shrink-0 place-items-center bg-primary-fixed text-xs font-bold text-on-primary-fixed" aria-hidden="true">{getInitials(job.companyName.replace(/^\[demo\]\s*/i, ''))}</span>
+      <div className="min-w-0 flex-1">
+        <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-on-surface">
+          <Link to={`/jobs/${job.id}`} className="underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:text-primary">{job.title}</Link>
+        </h3>
+        <p className="mt-1 truncate text-xs text-on-surface-variant" title={meta.join(' · ')}>{meta.join(' · ')}</p>
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-on-surface-variant">
+          <strong className="font-semibold text-primary">{formatSalaryRange(job.salaryMin, job.salaryMax, job.isSalaryNegotiable, locale)}</strong>
+          <span>{t(workModeLabel(job.workMode))}</span>
+        </p>
+        {job.applicationDeadline && <p className="mt-1 text-xs text-on-surface-variant">{t("Hạn nộp")}{' '}<time dateTime={job.applicationDeadline}>{formatDate(job.applicationDeadline, locale)}</time></p>}
       </div>
-      <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 sm:hidden"><span className="text-xs font-bold text-emerald-800">{formatSalaryRange(job.salaryMin, job.salaryMax, job.isSalaryNegotiable)}</span><Link to={`/jobs/${job.id}`} className="text-xs font-semibold text-blue-900">Xem tin <span aria-hidden="true">→</span></Link></div>
+      <div className="relative z-10 shrink-0">
+        <SaveJobButton job={job} compact />
+      </div>
     </article>
-  );
+  </li>;
 }
 
-const OpenJobsSection: React.FC<{ state: HomeJobsState }> = ({ state }) => (
-  <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div><div className="flex items-center gap-2"><span className="h-5 w-1.5 rounded-full bg-emerald-700"/><h2 className="text-lg font-bold text-slate-950">Việc làm đang tuyển</h2></div><p className="mt-1 text-xs text-slate-500">Tin tuyển dụng công khai trên hệ thống CareerConnect</p></div>
-      <Link to="/jobs" className="text-xs font-semibold text-blue-900 hover:underline">Xem toàn bộ việc làm <span aria-hidden="true">→</span></Link>
-    </div>
-    {!state.ready ? <div className="space-y-3">{[0, 1, 2].map((item) => <div key={item} className="h-28 animate-pulse rounded-xl bg-slate-100" />)}</div> : state.error ? <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">Không thể tải danh sách việc làm: {state.error}</div> : state.data.items.length ? <div className="space-y-3">{state.data.items.slice(0, 5).map((job) => <JobRow key={job.id} job={job} />)}</div> : <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center"><span className="material-symbols-outlined text-3xl text-slate-400">work_off</span><p className="mt-2 font-semibold text-slate-800">Chưa có tin tuyển dụng công khai</p><p className="mt-1 text-sm text-slate-500">Khi nhà tuyển dụng mở tin, việc làm sẽ xuất hiện ở đây.</p></div>}
-  </section>
-);
+type Props = {
+  jobs: HomeJob[];
+  ready: boolean;
+  error: string;
+  personalized: boolean;
+};
 
-export default OpenJobsSection;
+export default function OpenJobsSection({ jobs, ready, error, personalized }: Props) {
+  const { t } = useLanguage();
+  const hasRecommendations = personalized && jobs.length > 0;
+  return <section aria-labelledby="home-open-jobs-heading" className="bg-surface py-8 sm:py-10">
+    <div className="cc-site-width">
+      <header className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="home-open-jobs-heading" className="cc-section-heading">{t(personalized ? "Việc làm mới phù hợp với hồ sơ" : "Việc làm mới nhất")}</h2>
+        <Link to={hasRecommendations ? '/jobs/recommended' : '/jobs'} className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+          {t(hasRecommendations ? "Xem tất cả gợi ý" : "Xem tất cả")}{' '}<span aria-hidden="true">→</span>
+        </Link>
+      </header>
+      {!ready ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label={t("Đang tải việc làm")}>
+        {[0, 1, 2, 3, 4, 5].map(item => <div key={item} className="h-24 motion-safe:animate-pulse bg-surface-container" />)}
+      </div> : error ? <p role="alert" className="bg-error-container p-4 text-sm text-on-error-container">{error}</p>
+        : jobs.length ? <ul className="grid gap-x-5 border-b border-outline-variant sm:grid-cols-2 lg:grid-cols-3">
+          {jobs.map(job => <JobRow key={job.id} job={job} />)}
+        </ul> : <div className="border-y border-outline-variant py-8 text-center">
+          <HomeIcon name="work_off" className="h-9 w-9 text-3xl text-outline" />
+          <p className="mt-2 text-sm text-on-surface-variant">{t(personalized ? "Chưa có tin đủ phù hợp" : "Chưa có tin tuyển dụng công khai.")}</p>
+        </div>}
+    </div>
+  </section>;
+}

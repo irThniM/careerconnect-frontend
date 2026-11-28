@@ -1,6 +1,10 @@
-import React from 'react';
+import type { FC } from 'react';
+import { useJobExpiry } from '../../../hooks/useJobExpiry';
+import { useJobPanelHeight } from './useJobPanelHeight';
 import { Link } from 'react-router-dom';
 import { employmentTypeLabel, formatDate, formatSalaryRange, workModeLabel, type JobDetails, type JobListItem } from '../../../api/jobs';
+import { useLanguage } from '../../../i18n/language';
+
 
 function previewText(value: string | null | undefined, maxLength = 420): string {
   const text = value?.trim() ?? '';
@@ -14,29 +18,42 @@ type Props = {
   detailsError: string;
 };
 
-const SelectedJobSummary: React.FC<Props> = ({ job, details, detailsLoading, detailsError }) => (
-  <aside aria-live="polite" className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-space-lg shadow-sm 2xl:sticky 2xl:top-6">
+const SelectedJobSummary: FC<Props> = ({ job, details, detailsLoading, detailsError }) => {
+  const { t, locale } = useLanguage();
+  const panelRef = useJobPanelHeight();
+  const expired = useJobExpiry(job?.applicationDeadline ?? null);
+
+  return <aside ref={panelRef} aria-live="polite" className="min-w-0 border-t border-outline-variant bg-surface lg:sticky lg:top-32 lg:flex lg:max-h-[var(--job-panel-available-height,calc(100dvh-11rem))] lg:flex-col xl:top-20">
     {job ? <>
-      <p className="font-metadata-label font-semibold uppercase tracking-wider text-primary">Tóm tắt tin tuyển dụng</p>
-      <h2 className="mt-space-xs font-headline-md font-bold text-on-surface">{job.title}</h2>
-      <p className="mt-1 font-body-regular text-on-surface-variant">{job.companyName}{job.industry ? ` · ${job.industry}` : ''}</p>
-      <dl className="mt-space-md grid grid-cols-1 gap-space-sm rounded-xl bg-surface-container-low p-space-md sm:grid-cols-2">
-        <div><dt className="font-metadata-label text-on-surface-variant">Mức lương</dt><dd className="font-body-regular font-semibold text-on-surface">{formatSalaryRange(job.salaryMin, job.salaryMax, job.isSalaryNegotiable)}</dd></div>
-        <div><dt className="font-metadata-label text-on-surface-variant">Địa điểm</dt><dd className="font-body-regular text-on-surface">{job.location || 'Chưa cập nhật'}</dd></div>
-        <div><dt className="font-metadata-label text-on-surface-variant">Hình thức</dt><dd className="font-body-regular text-on-surface">{employmentTypeLabel(job.employmentType)}</dd></div>
-        <div><dt className="font-metadata-label text-on-surface-variant">Chế độ</dt><dd className="font-body-regular text-on-surface">{workModeLabel(job.workMode)}</dd></div>
-        <div><dt className="font-metadata-label text-on-surface-variant">Kinh nghiệm</dt><dd className="font-body-regular text-on-surface">{job.experienceRequired || 'Chưa cập nhật'}</dd></div>
-        <div><dt className="font-metadata-label text-on-surface-variant">Hạn nộp</dt><dd className="font-body-regular text-on-surface">{formatDate(job.applicationDeadline)}</dd></div>
-      </dl>
-      {detailsLoading ? <p className="mt-space-lg font-body-regular text-on-surface-variant">Đang tải phần tóm tắt…</p> : detailsError ? <p role="alert" className="mt-space-lg font-body-regular text-error">{detailsError}</p> : details ? <div className="mt-space-lg flex flex-col gap-space-md">
-        <section><h3 className="font-semibold text-on-surface">Mô tả công việc</h3><p className="mt-1 whitespace-pre-line font-body-regular text-on-surface-variant">{previewText(details.jobDescription) || 'Nhà tuyển dụng chưa cập nhật.'}</p></section>
-        <section><h3 className="font-semibold text-on-surface">Yêu cầu công việc</h3><p className="mt-1 whitespace-pre-line font-body-regular text-on-surface-variant">{previewText(details.jobRequirements) || 'Nhà tuyển dụng chưa cập nhật.'}</p></section>
-        {details.requiredSkills.length > 0 && <section><h3 className="font-semibold text-on-surface">Kỹ năng</h3><div className="mt-2 flex flex-wrap gap-2">{details.requiredSkills.map((skill) => <span key={skill} className="rounded-md bg-surface-container-low px-2.5 py-1 font-tag-chip text-on-surface-variant">{skill}</span>)}</div></section>}
-        {details.jobBenefits && <section><h3 className="font-semibold text-on-surface">Quyền lợi</h3><p className="mt-1 whitespace-pre-line font-body-regular text-on-surface-variant">{previewText(details.jobBenefits, 260)}</p></section>}
-      </div> : null}
-      <Link to={`/jobs/${job.id}`} className="mt-space-lg inline-flex items-center gap-2 rounded-xl bg-primary px-space-md py-2.5 font-body-compact font-semibold text-on-primary transition hover:bg-primary-container">Xem chi tiết<span className="material-symbols-outlined text-[18px]">arrow_forward</span></Link>
-    </> : <p className="font-body-regular text-on-surface-variant">Chọn một việc làm để xem tóm tắt.</p>}
-  </aside>
-);
+      <div key={job.id} role="region" aria-label={t("Nội dung tóm tắt tin tuyển dụng")} tabIndex={0}
+        className="min-w-0 break-words p-4 sm:p-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary lg:min-h-0 lg:overflow-y-auto lg:overscroll-y-contain lg:[scrollbar-gutter:stable]">
+        <p className="text-xs font-semibold text-on-surface-variant">{t("Tóm tắt tin tuyển dụng")}</p>
+        <h2 className="mt-2 text-base font-bold leading-snug text-on-surface">{job.title}</h2>
+        <p className="mt-1 text-sm leading-snug text-on-surface-variant">{job.companyName}{job.industry ? ` · ${job.industry}` : ''}</p>
+        <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-y border-outline-variant py-3 text-sm leading-snug text-on-surface [&_dd]:mt-0.5 [&_dt]:text-xs [&_dt]:text-on-surface-variant">
+          <div><dt>{t("Mức lương")}</dt><dd className="font-semibold">{formatSalaryRange(job.salaryMin, job.salaryMax, job.isSalaryNegotiable, locale)}</dd></div>
+          <div><dt>{t("Địa điểm")}</dt><dd>{job.location || t("Chưa cập nhật")}</dd></div>
+          <div><dt>{t("Hình thức")}</dt><dd>{t(employmentTypeLabel(job.employmentType))}</dd></div>
+          <div><dt>{t("Chế độ")}</dt><dd>{t(workModeLabel(job.workMode))}</dd></div>
+          <div><dt>{t("Kinh nghiệm")}</dt><dd>{job.experienceRequired || t("Chưa cập nhật")}</dd></div>
+          <div><dt>{t("Hạn nộp")}</dt><dd>{formatDate(job.applicationDeadline, locale)}</dd></div>
+        </dl>
+        {detailsLoading ? <p className="mt-4 text-sm text-on-surface-variant">{t("Đang tải phần tóm tắt…")}</p> : detailsError ? <p role="alert" className="mt-4 text-sm text-error">{detailsError}</p> : details ? <div className="mt-4 flex flex-col gap-3 text-sm">
+          <section><h3 className="font-semibold text-on-surface">{t("Mô tả công việc")}</h3><p className="mt-1 whitespace-pre-line font-body-regular text-on-surface-variant">{previewText(details.jobDescription) || 'Nhà tuyển dụng chưa cập nhật.'}</p></section>
+          <section><h3 className="font-semibold text-on-surface">{t("Yêu cầu công việc")}</h3><p className="mt-1 whitespace-pre-line font-body-regular text-on-surface-variant">{previewText(details.jobRequirements) || 'Nhà tuyển dụng chưa cập nhật.'}</p></section>
+          {details.requiredSkills.length > 0 && <section><h3 className="font-semibold text-on-surface">{t("Kỹ năng")}</h3><div className="mt-2 flex flex-wrap gap-2">{details.requiredSkills.map((skill) => <span key={skill} className="rounded-md bg-surface-container-low px-2.5 py-1 font-tag-chip text-on-surface-variant">{skill}</span>)}</div></section>}
+          {details.jobBenefits && <section><h3 className="font-semibold text-on-surface">{t("Quyền lợi")}</h3><p className="mt-1 whitespace-pre-line font-body-regular text-on-surface-variant">{previewText(details.jobBenefits, 260)}</p></section>}
+        </div> : null}
+      </div>
+      <div className="flex shrink-0 flex-wrap gap-2 border-t border-outline-variant/60 p-3 sm:px-5">
+        {!expired && <Link to={`/jobs/${job.id}/analysis`} aria-label={t("Phân tích CV theo việc làm")}
+          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-sm bg-primary px-3 py-2 text-sm font-semibold text-on-primary hover:bg-primary/90">
+          <span aria-hidden="true" className="material-symbols-outlined text-lg">fact_check</span>{t("Phân tích CV")}
+        </Link>}
+        <Link to={`/jobs/${job.id}`} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm border border-outline-variant px-3 py-2 text-sm font-semibold text-primary hover:bg-surface-container">{t("Xem chi tiết")}<span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span></Link>
+      </div>
+    </> : <p className="p-space-lg font-body-regular text-on-surface-variant">{t("Chọn một việc làm để xem tóm tắt.")}</p>}
+  </aside>;
+};
 
 export default SelectedJobSummary;

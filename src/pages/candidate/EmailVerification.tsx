@@ -1,106 +1,149 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { apiFetch } from '../../api/client';
+import toast from 'react-hot-toast';
+import {
+  CandidateRegistrationError, changeCandidateEmail, getRetryAfterSeconds,
+  resendCandidateOtp, verifyCandidateEmail, type CandidateRegistrationSession,
+} from '../../api/candidateRegistration';
 import EmailVerificationUI from '../../components/candidate/register/EmailVerificationUI';
+
+type PendingAction = 'verify' | 'resend' | 'change' | null;
 
 const EmailVerification: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  
-  const userEmail = location.state?.email || 'Hộp thư của bạn';
-
-  const [currentEmail, setCurrentEmail] = useState(userEmail);
-  const [newEmailInput, setNewEmailInput] = useState(userEmail);
+  const [session, setSession] = useState<CandidateRegistrationSession | null>(location.state);
+  const hasSession = typeof session?.email === 'string' && !!session.email.trim()
+    && typeof session?.registrationToken === 'string' && !!session.registrationToken.trim();
+  const currentEmail = hasSession ? session!.email : '';
+  const [newEmailInput, setNewEmailInput] = useState(currentEmail);
   const [isEditing, setIsEditing] = useState(false);
-  const [timeLeft, setTimeLeft] = useState(45);
-  const canResend = timeLeft <= 0;
-  const [isVerifying, setIsVerifying] = useState(false);
-  
-  // State mới cho mã OTP
+  const [retryAt, setRetryAt] = useState(() => session?.retryAt ?? Date.now() + getRetryAfterSeconds(session?.retryAfterSeconds) * 1000);
+  const [timeLeft, setTimeLeft] = useState(() => Math.max(0, Math.ceil((retryAt - Date.now()) / 1000)));
+  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+  const busy = useRef(false);
   const [otp, setOtp] = useState('');
-
-  // Chặn truy cập trực tiếp nếu không có email từ trang đăng ký
-  useEffect(() => {
-    if (!location.state?.email && !import.meta.env.DEV) {
-      navigate('/register');
-    }
-  }, [location.state, navigate]);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    if (timeLeft <= 0) return;
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => prev - 1);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [timeLeft]);
+    if (!hasSession) navigate('/register', { replace: true });
+  }, [hasSession, navigate]);
 
-  const handleSaveEmail = () => {
-    if (newEmailInput.trim() && newEmailInput.includes('@')) {
-      setCurrentEmail(newEmailInput);
-      setIsEditing(false);
-      setTimeLeft(45);
+  useEffect(() => {
+    const update = () => setTimeLeft(Math.max(0, Math.ceil((retryAt - Date.now()) / 1000)));
+    update();
+    const timer = window.setInterval(update, 250);
+    return () => window.clearInterval(timer);
+  }, [retryAt]);
+
+  const startRequest = (action: PendingAction) => {
+    if (busy.current || !hasSession) return false;
+    busy.current = true;
+    setPendingAction(action);
+    setError('');
+    return true;
+  };
+
+  const finishRequest = () => {
+    busy.current = false;
+    setPendingAction(null);
+  };
+
+  const persistSession = (nextSession: CandidateRegistrationSession) => {
+    setSession(nextSession);
+    setRetryAt(nextSession.retryAt!);
+    setTimeLeft(Math.max(0, Math.ceil((nextSession.retryAt! - Date.now()) / 1000)));
+    navigate(location.pathname, { replace: true, state: nextSession });
+  };
+
+  const reportError = (err: unknown) => {
+    setError(err instanceof Error ? err.message : 'Không thể kết nối đến máy chủ.');
+    if (err instanceof CandidateRegistrationError && err.retryAfterSeconds > 0 && session) {
+      persistSession({ ...session, retryAfterSeconds: err.retryAfterSeconds, retryAt: Date.now() + err.retryAfterSeconds * 1000 });
     }
   };
 
-  const handleResend = () => {
-    if (canResend) {
-      // (Optional) Bác có thể gọi API gửi lại OTP tại đây
-      alert('Một mã xác thực mới đã được gửi tới: ' + currentEmail);
-      setTimeLeft(45);
+  const acceptSentOtp = (nextSession: CandidateRegistrationSession) => {
+    persistSession({ ...nextSession, retryAt: Date.now() + nextSession.retryAfterSeconds * 1000 });
+    setNewEmailInput(nextSession.email);
+    setOtp('');
+    setIsEditing(false);
+    toast.success(`Mã xác thực mới đã được gửi tới ${nextSession.email}.`);
+  };
+
+  const handleSaveEmail = async () => {
+    if (busy.current) return;
+    const email = newEmailInput.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('Vui lòng nhập địa chỉ email hợp lệ.');
+      return;
+    }
+    if (email.toLowerCase() === currentEmail.toLowerCase()) {
+      setError('Vui lòng nhập địa chỉ email mới.');
+      return;
+    }
+    if (!startRequest('change')) return;
+    try {
+      acceptSentOtp(await changeCandidateEmail(session!.registrationToken, email));
+    } catch (err) {
+      reportError(err);
+    } finally {
+      finishRequest();
+    }
+  };
+
+  const handleResend = async () => {
+    if (Date.now() < retryAt || !startRequest('resend')) return;
+    try {
+      acceptSentOtp(await resendCandidateOtp(session!.registrationToken));
+    } catch (err) {
+      reportError(err);
+    } finally {
+      finishRequest();
     }
   };
 
   const getMailProviderUrl = (email: string) => {
-    if (!email || !email.includes('@')) return 'https://mail.google.com';
-    const domain = email.split('@')[1].toLowerCase();
-    
+    const domain = email.split('@')[1]?.toLowerCase();
     if (domain === 'gmail.com' || domain === 'fpt.edu.vn') {
-      return `https://accounts.google.com/AccountChooser?Email=${email}&continue=https://mail.google.com/mail/`;
+      return `https://accounts.google.com/AccountChooser?Email=${encodeURIComponent(email)}&continue=https://mail.google.com/mail/`;
     }
     if (domain === 'outlook.com' || domain === 'hotmail.com') return 'https://outlook.live.com/';
     if (domain === 'yahoo.com') return 'https://mail.yahoo.com/';
-    
     return 'https://mail.google.com';
   };
 
   const handleVerifyEmail = async () => {
-    if (otp.length !== 6) {
-      alert('Vui lòng nhập đủ 6 số OTP.');
+    if (busy.current) return;
+    if (!/^\d{6}$/.test(otp)) {
+      setError('Vui lòng nhập đủ 6 số OTP.');
       return;
     }
-
-    setIsVerifying(true);
+    if (!startRequest('verify')) return;
     try {
-      const response = await apiFetch('Auth/verify-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        // Gửi payload chứa Email và Otp thay vì Token
-        body: JSON.stringify({ Email: currentEmail, Otp: otp }) 
-      });
-      const data = await response.json();
-
-      if (!response.ok) throw new Error(data.message || 'Mã OTP không chính xác hoặc đã hết hạn.');
-
-      alert('Kích hoạt tài khoản thành công! Chuyển hướng đến Đăng nhập...');
-      navigate('/login');
-      
-    } catch (err: any) {
-      alert('Lỗi: ' + err.message);
+      await verifyCandidateEmail(session!.registrationToken, currentEmail, otp);
+      toast.success('Kích hoạt tài khoản thành công! Vui lòng đăng nhập.');
+      navigate('/login', { replace: true });
+    } catch (err) {
+      reportError(err);
     } finally {
-      setIsVerifying(false);
+      finishRequest();
     }
   };
 
+  if (!hasSession) return null;
+
   return (
-    <EmailVerificationUI 
+    <EmailVerificationUI
       currentEmail={currentEmail}
       newEmailInput={newEmailInput}
       setNewEmailInput={setNewEmailInput}
       isEditing={isEditing}
       setIsEditing={setIsEditing}
       timeLeft={timeLeft}
-      canResend={canResend}
-      isVerifying={isVerifying}
+      canResend={timeLeft <= 0}
+      pendingAction={pendingAction}
+      error={error}
       otp={otp}
       setOtp={setOtp}
       handleSaveEmail={handleSaveEmail}

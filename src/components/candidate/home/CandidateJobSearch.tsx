@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import HomeIcon from './HomeIcon';
+import { useLanguage } from '../../../i18n/language';
 
-const CandidateJobSearch: React.FC = () => {
+
+const CandidateJobSearch: React.FC<{ suggestions: string[] }> = ({ suggestions }) => {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [keyword, setKeyword] = useState('');
   const [location, setLocation] = useState('');
@@ -15,16 +19,24 @@ const CandidateJobSearch: React.FC = () => {
   };
 
   return (
-    <section className="px-4 pb-4 pt-5 sm:px-6 lg:px-8">
-      <form onSubmit={submitSearch} className="mx-auto max-w-[1320px] rounded-xl border border-indigo-100 bg-white p-3 shadow-sm sm:p-4">
-        <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_260px_auto]">
-          <label className="flex min-w-0 items-center gap-2 rounded-lg bg-indigo-50 px-3 py-3"><span className="material-symbols-outlined text-blue-900">search</span><input value={keyword} onChange={(event) => setKeyword(event.target.value)} className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-500" placeholder="Chức danh, kỹ năng hoặc công ty" aria-label="Từ khóa tìm việc" /></label>
-          <label className="flex min-w-0 items-center gap-2 rounded-lg bg-indigo-50 px-3 py-3"><span className="material-symbols-outlined text-blue-900">location_on</span><input value={location} onChange={(event) => setLocation(event.target.value)} className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-500" placeholder="Thành phố, khu vực" aria-label="Địa điểm tìm việc" /></label>
-          <button type="submit" className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 px-6 py-3 text-sm font-bold text-white transition hover:bg-blue-800"><span className="material-symbols-outlined">search</span>Tìm việc</button>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><span className="font-semibold text-slate-600">Từ khóa phổ biến:</span>{['React', '.NET', 'Data Analyst', 'QA Engineer'].map((tag) => <Link key={tag} to={`/jobs?keyword=${encodeURIComponent(tag)}`} className="rounded-full bg-indigo-50 px-3 py-1.5 text-blue-900 hover:bg-indigo-100">{tag}</Link>)}</div>
-      </form>
-    </section>
+    <form role="search" onSubmit={submitSearch} className="cc-site-width py-4 sm:py-5">
+      <div className="cc-home-search grid items-stretch border border-outline-variant bg-surface text-on-surface">
+        <label className="flex min-w-0 items-center gap-2 px-3 py-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary">
+          <HomeIcon name="search" className="h-5 w-5 text-lg text-on-surface-variant" />
+          <input value={keyword} onChange={event => setKeyword(event.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-on-surface-variant" placeholder={t("Chức danh, kỹ năng hoặc công ty")} aria-label={t("Từ khóa tìm việc")} />
+        </label>
+        <label className="flex min-w-0 items-center gap-2 border-t border-outline-variant px-3 py-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary sm:border-l sm:border-t-0">
+          <HomeIcon name="location_on" className="h-5 w-5 text-lg text-on-surface-variant" />
+          <input value={location} onChange={event => setLocation(event.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-on-surface-variant" placeholder={t("Thành phố, khu vực")} aria-label={t("Địa điểm tìm việc")} />
+        </label>
+        <button type="submit" className="m-1 inline-flex items-center justify-center rounded-sm bg-primary px-6 py-2.5 text-sm font-semibold whitespace-nowrap text-on-primary hover:underline focus-visible:outline-primary">{t("Tìm việc")}</button>
+      </div>
+      {suggestions.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-on-surface-variant">
+        <span className="font-semibold text-on-surface">{t("Tìm nhanh")}</span>
+        {suggestions.slice(0, 3).map(term => <Link key={term} to={`/jobs?keyword=${encodeURIComponent(term)}`}
+          className="max-w-full truncate text-primary underline-offset-4 hover:underline">{term}</Link>)}
+      </div>}
+    </form>
   );
 };
 

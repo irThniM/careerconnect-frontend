@@ -1,7 +1,11 @@
+import GoogleLoginButton from '../../common/GoogleLoginButton';
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../../../i18n/language';
+
 
 interface Props {
+  onGoogleSignIn: (credential: string, linkPassword?: string) => Promise<boolean | undefined>;
   email: string;
   setEmail: (val: string) => void;
   password: string;
@@ -14,18 +18,19 @@ interface Props {
 }
 
 export default function CandidateLoginForm({
-  email, setEmail, password, setPassword,
+  onGoogleSignIn, email, setEmail, password, setPassword,
   showPassword, setShowPassword, isLoading, errorMessage, handleLogin
 }: Props) {
+  const { t } = useLanguage();
   return (
     <div className="lg:col-span-7 bg-surface-container-lowest rounded-xl shadow-xl p-space-lg sm:p-space-xl transition-all duration-300">
       <div className="flex flex-col gap-space-xs mb-space-lg">
         <div className="inline-flex items-center gap-space-xs px-space-sm py-space-2xs rounded-full bg-surface-container-high text-primary w-fit">
           <span className="inline-block w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-          <span className="font-metadata-label text-metadata-label font-semibold tracking-wide">Cổng Ứng Viên CareerConnect</span>
+          <span className="font-metadata-label text-metadata-label font-semibold tracking-wide">{t("Cổng Ứng Viên CareerConnect")}</span>
         </div>
         <h1 className="font-headline-xl text-headline-xl text-on-surface tracking-tight mt-space-2xs">
-          Chào mừng bạn trở lại!
+          {t("Chào mừng bạn trở lại!")}
         </h1>
         <p className="font-body-regular text-body-regular text-on-surface-variant">
           Đăng nhập để tiếp cận hơn <strong className="font-semibold text-primary">30,000+</strong> việc làm chất lượng cao và kích hoạt kết nối <span className="inline-flex items-center text-tertiary font-medium">AI Smart Match ⚡</span>
@@ -35,27 +40,19 @@ export default function CandidateLoginForm({
       {/* Chuyển tab Đăng nhập/Đăng ký */}
       <div className="w-full bg-surface-container-low p-space-2xs rounded-lg flex items-center mb-space-lg">
         <button className="flex-1 py-space-xs text-center rounded font-body-compact text-body-compact font-semibold bg-surface-container-lowest text-primary shadow-sm transition-all duration-200" type="button">
-          Đăng nhập
+          {t("Đăng nhập")}
         </button>
         <Link to="/register" className="flex-1 py-space-xs text-center rounded font-body-compact text-body-compact text-on-surface-variant hover:text-on-surface transition-all duration-200">
-          Đăng ký tài khoản
+          {t("Đăng ký tài khoản")}
         </Link>
       </div>
 
       {/* Đăng nhập nhanh Google */}
       <div className="flex flex-col gap-space-sm mb-space-lg">
-        <button className="w-full h-11 px-space-md rounded-lg bg-surface-container-low hover:bg-surface-container-high text-on-surface flex items-center justify-center gap-space-sm font-job-title-card text-job-title-card transition-all duration-200 shadow-sm active:scale-[0.99]" type="button">
-          <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
-            <path d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z" fill="#4285F4"></path>
-            <path d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.26v3.15C3.26 21.36 7.33 24 12 24z" fill="#34A853"></path>
-            <path d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.26C.46 8.16 0 9.97 0 12s.46 3.84 1.26 5.42l4.02-3.15z" fill="#FBBC05"></path>
-            <path d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.26 6.58l4.02 3.15c.95-2.83 3.6-4.98 6.72-4.98z" fill="#EA4335"></path>
-          </svg>
-          <span>Đăng nhập nhanh với Google</span>
-        </button>
+        <GoogleLoginButton disabled={isLoading} onSignIn={onGoogleSignIn} />
         <div className="relative flex py-space-xs items-center">
           <div className="flex-grow h-[1px] bg-surface-variant"></div>
-          <span className="flex-shrink mx-space-sm font-metadata-label text-metadata-label text-on-surface-variant uppercase tracking-wider">Hoặc tiếp tục với Email</span>
+          <span className="flex-shrink mx-space-sm font-metadata-label text-metadata-label text-on-surface-variant uppercase tracking-wider">{t("Hoặc tiếp tục với Email")}</span>
           <div className="flex-grow h-[1px] bg-surface-variant"></div>
         </div>
       </div>
@@ -70,7 +67,7 @@ export default function CandidateLoginForm({
       <form className="space-y-space-md" onSubmit={handleLogin}>
         <div className="flex flex-col gap-space-2xs">
           <label className="font-metadata-label text-metadata-label font-semibold text-on-surface" htmlFor="email-input">
-            Email đăng nhập <span className="text-error">*</span>
+            {t("Email đăng nhập")}{' '}<span className="text-error">*</span>
           </label>
           <div className="relative flex items-center">
             <span className="material-symbols-outlined absolute left-space-md text-outline pointer-events-none text-[20px]">mail</span>
@@ -89,14 +86,14 @@ export default function CandidateLoginForm({
         
         <div className="flex flex-col gap-space-2xs">
           <label className="font-metadata-label text-metadata-label font-semibold text-on-surface" htmlFor="password-input">
-            Mật khẩu <span className="text-error">*</span>
+            {t("Mật khẩu")}{' '}<span className="text-error">*</span>
           </label>
           <div className="relative flex items-center">
             <span className="material-symbols-outlined absolute left-space-md text-outline pointer-events-none text-[20px]">lock</span>
             <input 
               id="password-input"
               className="w-full h-11 pl-11 pr-11 rounded-lg bg-surface-container-low text-on-surface font-body-regular text-body-regular placeholder:text-outline focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200 disabled:opacity-50" 
-              placeholder="Nhập mật khẩu của bạn" 
+              placeholder={t("Nhập mật khẩu của bạn")}
               required 
               type={showPassword ? "text" : "password"} 
               value={password}
@@ -116,9 +113,9 @@ export default function CandidateLoginForm({
         <div className="flex items-center justify-between pt-space-2xs">
           <label className="flex items-center gap-space-xs cursor-pointer select-none">
             <input className="w-4 h-4 rounded text-primary focus:ring-primary accent-primary cursor-pointer" type="checkbox" />
-            <span className="font-body-compact text-body-compact text-on-surface-variant">Ghi nhớ đăng nhập</span>
+            <span className="font-body-compact text-body-compact text-on-surface-variant">{t("Ghi nhớ đăng nhập")}</span>
           </label>
-          <Link to="#" className="font-body-compact text-body-compact font-semibold text-primary hover:underline transition-all">Quên mật khẩu?</Link>
+          <Link to="/forgot-password" className="font-body-compact text-body-compact font-semibold text-primary hover:underline transition-all">{t("Quên mật khẩu?")}</Link>
         </div>
 
         <button 
@@ -128,7 +125,7 @@ export default function CandidateLoginForm({
           type="submit"
           disabled={isLoading}
         >
-          <span>{isLoading ? 'Đang xác thực...' : 'Đăng nhập ngay'}</span>
+          <span>{isLoading ? t("Đang xác thực...") : t("Đăng nhập ngay")}</span>
           {!isLoading && <span className="material-symbols-outlined text-[20px]">arrow_forward</span>}
         </button>
       </form>

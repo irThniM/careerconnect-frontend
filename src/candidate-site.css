@@ -1,0 +1,87 @@
+:root:not([data-theme="dark"]) .candidate-site {
+  --cc-background: #f4f6f8;
+  --cc-surface: #fff;
+  --cc-surface-container-lowest: #fff;
+  --cc-surface-container-low: #f2f5f7;
+  --cc-surface-container: #e9eef3;
+  --cc-surface-container-high: #e2eaf2;
+  --cc-surface-variant: #e5edf4;
+  --cc-primary: #165c9c;
+  --cc-primary-container: #104a80;
+  --cc-primary-fixed: #e6eef7;
+  --cc-on-primary-fixed: #1c4367;
+  --cc-on-surface: #182638;
+  --cc-on-surface-variant: #526274;
+  --cc-outline: #617285;
+  --cc-outline-variant: #d6dfe7;
+  --cc-secondary-container: #e3f2ed;
+}
+
+.cc-site-width {
+  width: 100%;
+  max-width: 84rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3vw, 2rem);
+}
+
+.cc-section-heading {
+  color: var(--cc-on-surface);
+  font-size: clamp(1.35rem, 2vw, 1.7rem);
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.25;
+}
+
+.cc-home-hero {
+  position: relative;
+  overflow: clip;
+}
+
+.cc-home-spotlight {
+  position: relative;
+  min-height: clamp(12rem, 30vw, 26rem);
+  margin-inline: calc(-1 * clamp(1rem, 3vw, 2rem));
+  background: #193753;
+}
+
+@media (min-width: 40rem) {
+  .cc-home-search {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto;
+  }
+}
+
+@media (min-width: 48rem) {
+  .cc-home-spotlight {
+    margin-inline: 0;
+  }
+}
+
+.cc-candidate-header :is(button, a) {
+  border-radius: .1875rem;
+}
+
+.cc-candidate-header .cc-nav-entry:is([data-active="true"], [data-open="true"]),
+.cc-candidate-header .cc-nav-link[aria-current="page"] {
+  color: var(--cc-primary);
+}
+
+.cc-candidate-header .cc-nav-entry[data-active="true"],
+.cc-candidate-header .cc-nav-link[aria-current="page"] {
+  box-shadow: inset 0 -2px var(--cc-primary);
+}
+
+.candidate-site .cc-feed-panel {
+  border: 0;
+  border-top: 1px solid var(--cc-outline-variant);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.candidate-site .cc-feed-control {
+  border-radius: .1875rem;
+}
+
+.cc-jobs .cc-saved-searches {
+  border-inline: 0;
+  border-radius: 0;
+}

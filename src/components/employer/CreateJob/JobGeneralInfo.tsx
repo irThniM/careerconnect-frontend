@@ -1,6 +1,9 @@
 import { useFormContext } from 'react-hook-form';
+import { useLanguage } from '../../../i18n/language';
+
 
 export const JobGeneralInfo = () => {
+  const { t } = useLanguage();
   const { register, formState: { errors } } = useFormContext();
 
   return (
@@ -56,7 +59,7 @@ export const JobGeneralInfo = () => {
           {/* Số lượng */}
           <div className="flex flex-col gap-1.5">
             <label className="font-metadata-label text-metadata-label text-on-surface font-semibold">
-              Số lượng cần tuyển <span className="text-error">*</span>
+              {t("Số lượng cần tuyển")}{' '}<span className="text-error">*</span>
             </label>
             <div className="flex items-center bg-surface-container-low rounded p-1">
               <input 

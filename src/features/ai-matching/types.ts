@@ -1,12 +1,12 @@
 export interface MatchExplanation {
-  totalScore: number;
-  semanticScore: number;
-  skillScore: number;
-  experienceScore: number;
-  educationScore: number;
-  locationScore: number;
-  workModeScore: number;
+  totalScore: number | null;
+  semanticScore: number | null;
+  skillScore: number | null;
+  experienceScore: number | null;
+  educationScore: number | null;
+  locationScore: number | null;
+  workModeScore: number | null;
   matchedSkills: string[];
   missingSkills: string[];
-  explanation?: string;
+  explanation?: string | null;
 }

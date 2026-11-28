@@ -1,5 +1,8 @@
 import React from 'react';
 import type { EmployerDashboard } from '../../../api/employer';
+import { useLanguage } from '../../../i18n/language';
+import { isArchivedJob } from '../../../utils/jobPublication';
+import DashboardMetric from '../../common/DashboardMetric';
 
 interface Props {
   dashboard: EmployerDashboard | null;
@@ -8,26 +11,25 @@ interface Props {
 }
 
 const DashboardStats: React.FC<Props> = ({ dashboard, isVerified, isLoading }) => {
+  const { t, locale } = useLanguage();
+  const number = new Intl.NumberFormat(locale);
+  const archivedCount = dashboard
+    ? dashboard.expiredJobs !== undefined && dashboard.closedJobs !== undefined
+      ? dashboard.expiredJobs + dashboard.closedJobs
+      : dashboard.recentJobs.filter(isArchivedJob).length
+    : undefined;
   const stats = [
-    { label: 'Tổng tin đã đăng', value: dashboard?.totalJobs, icon: 'work_history', color: 'text-blue-700 bg-blue-50', note: 'Tất cả trạng thái' },
-    { label: 'Tin đang tuyển', value: dashboard?.openJobs, icon: 'campaign', color: 'text-emerald-700 bg-emerald-50', note: 'Đang hiển thị công khai' },
-    { label: 'Chờ duyệt', value: dashboard?.pendingJobs, icon: 'pending_actions', color: 'text-amber-700 bg-amber-50', note: 'Tin đang chờ xử lý' },
-    { label: 'Lượt đăng còn lại', value: dashboard?.jobPostCreditsRemaining, icon: 'post_add', color: 'text-indigo-700 bg-indigo-50', note: !isVerified ? 'Xác minh công ty để đăng tin' : 'Theo hạn mức hiện tại' },
+    { label: 'Tổng tin đã đăng', value: dashboard?.totalJobs, icon: 'work_history', note: 'Tất cả trạng thái' },
+    { label: 'Tin đang tuyển', value: dashboard?.openJobs, icon: 'campaign', note: 'Đang hiển thị công khai' },
+    { label: 'Tin lưu trữ', value: archivedCount, icon: 'inventory_2', note: 'Hết hạn hoặc đã ngừng nhận hồ sơ' },
+    { label: 'Lượt đăng còn lại', value: dashboard?.hasUnlimitedJobPosts ? '∞' : dashboard?.jobPostCreditsRemaining, icon: 'post_add', note: isVerified ? 'Theo hạn mức hiện tại' : 'Xác minh công ty để đăng tin' },
   ];
 
   return (
-    <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {stats.map((stat) => (
-        <article key={stat.label} className="rounded-xl border border-slate-100 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{stat.label}</p>
-            <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${stat.color}`}><span className="material-symbols-outlined text-xl">{stat.icon}</span></span>
-          </div>
-          <p className="mt-3 text-3xl font-extrabold tabular-nums text-slate-900">{isLoading ? '…' : stat.label === 'Lượt đăng còn lại' && dashboard?.hasUnlimitedJobPosts ? '∞' : stat.value == null ? '—' : new Intl.NumberFormat('vi-VN').format(stat.value)}</p>
-          <p className="mt-2 text-xs text-slate-500">{stat.note}</p>
-        </article>
-      ))}
-    </section>
+    <div className="cc-workspace-panel cc-workspace-metrics">
+      {stats.map(stat => <DashboardMetric key={stat.label} title={t(stat.label)} icon={stat.icon} footnote={t(stat.note)}
+        value={isLoading ? '…' : typeof stat.value === 'number' ? number.format(stat.value) : stat.value ?? '—'} />)}
+    </div>
   );
 };
 
