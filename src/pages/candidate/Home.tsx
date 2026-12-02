@@ -73,7 +73,7 @@ const Home: React.FC = () => {
       .then(data => {
         if (!signal.aborted) setRecommendations({
           sessionKey,
-          jobs: data.isProfileReady ? data.items.map(({ job }) => job) : null,
+          jobs: data.isProfileReady && data.items.length > 0 ? data.items.map(({ job }) => job) : null,
         });
       })
       .catch(() => {
@@ -95,10 +95,9 @@ const Home: React.FC = () => {
   return (
     <div className="flex w-full flex-col bg-background">
       {showToast && <div className="fixed right-6 top-24 z-50 flex items-center gap-3 rounded-xl bg-emerald-700 px-5 py-3 text-white shadow-xl" role="status"><span className="material-symbols-outlined">task_alt</span><div><p className="text-sm font-bold">Đăng nhập thành công!</p><p className="text-xs text-white/85">Chào mừng {fullName || 'bạn'} trở lại CareerConnect.</p></div></div>}
-      <CandidateWelcomePanel jobsReady={jobsState.ready} jobsError={Boolean(jobsState.error)} publicJobCount={jobsState.data.totalCount} />
-      <div className="border-b border-outline-variant bg-surface">
+      <CandidateWelcomePanel publicJobCount={jobsState.ready && !jobsState.error ? jobsState.data.totalCount : null}>
         <CandidateJobSearch suggestions={searchHints} />
-      </div>
+      </CandidateWelcomePanel>
       <CandidateQuickLinks />
       <OpenJobsSection
         jobs={openJobs}

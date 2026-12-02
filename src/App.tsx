@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { Toaster, toast } from 'react-hot-toast';
 import { getLoginPath, getPortalAccountType } from './utils/auth';
 import { useAuthSession } from './hooks/useAuthSession';
@@ -177,6 +177,15 @@ function PortalRoutes() {
             <Route path="/employer/jobs/:jobId/repost" element={<CreateJobPage mode="repost" />} />
           </Route>
         </Route>
+        <Route path="*" element={
+          <main className="mx-auto max-w-2xl px-5 py-16 text-on-surface">
+            <h1 className="text-2xl font-bold">{t("Không tìm thấy trang")}</h1>
+            <Link to={portal === 'Admin' ? '/admin/dashboard' : portal === 'Employer' ? '/employer' : '/'}
+              className="mt-5 inline-block rounded-sm bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:underline">
+              {t("Về trang chủ")}
+            </Link>
+          </main>
+        } />
       </Routes>
       </Suspense>
     </>

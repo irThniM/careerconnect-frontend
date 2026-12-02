@@ -32,27 +32,15 @@
   line-height: 1.25;
 }
 
-.cc-home-hero {
-  position: relative;
-  overflow: clip;
-}
-
 .cc-home-spotlight {
   position: relative;
-  min-height: clamp(12rem, 30vw, 26rem);
-  margin-inline: calc(-1 * clamp(1rem, 3vw, 2rem));
+  min-height: clamp(12rem, 17vw, 16rem);
   background: #193753;
 }
 
 @media (min-width: 40rem) {
   .cc-home-search {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto;
-  }
-}
-
-@media (min-width: 48rem) {
-  .cc-home-spotlight {
-    margin-inline: 0;
   }
 }
 

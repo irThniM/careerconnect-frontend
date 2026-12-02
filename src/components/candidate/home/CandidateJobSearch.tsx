@@ -19,8 +19,8 @@ const CandidateJobSearch: React.FC<{ suggestions: string[] }> = ({ suggestions }
   };
 
   return (
-    <form role="search" onSubmit={submitSearch} className="cc-site-width py-4 sm:py-5">
-      <div className="cc-home-search grid items-stretch border border-outline-variant bg-surface text-on-surface">
+    <form role="search" onSubmit={submitSearch} className="mt-5">
+      <div className="cc-home-search grid items-stretch rounded-md border border-outline-variant bg-background text-on-surface">
         <label className="flex min-w-0 items-center gap-2 px-3 py-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary">
           <HomeIcon name="search" className="h-5 w-5 text-lg text-on-surface-variant" />
           <input value={keyword} onChange={event => setKeyword(event.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-on-surface-variant" placeholder={t("Chức danh, kỹ năng hoặc công ty")} aria-label={t("Từ khóa tìm việc")} />
@@ -29,7 +29,7 @@ const CandidateJobSearch: React.FC<{ suggestions: string[] }> = ({ suggestions }
           <HomeIcon name="location_on" className="h-5 w-5 text-lg text-on-surface-variant" />
           <input value={location} onChange={event => setLocation(event.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-on-surface-variant" placeholder={t("Thành phố, khu vực")} aria-label={t("Địa điểm tìm việc")} />
         </label>
-        <button type="submit" className="m-1 inline-flex items-center justify-center rounded-sm bg-primary px-6 py-2.5 text-sm font-semibold whitespace-nowrap text-on-primary hover:underline focus-visible:outline-primary">{t("Tìm việc")}</button>
+        <button type="submit" className="m-1 inline-flex min-h-10 items-center justify-center rounded-sm bg-primary px-4 py-2 text-sm font-semibold whitespace-nowrap text-on-primary hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:px-6">{t("Tìm việc")}</button>
       </div>
       {suggestions.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-on-surface-variant">
         <span className="font-semibold text-on-surface">{t("Tìm nhanh")}</span>

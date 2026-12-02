@@ -1,5 +1,5 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import type { JobSearchForm } from './jobSearchForm';
+import { MAX_JOB_SALARY_MILLION as MAX_SALARY_MILLION, type JobSearchForm } from './jobSearchForm';
 import { useJobPanelHeight } from './useJobPanelHeight';
 import { useJobCategories } from './useJobCategories';
 import { useLanguage } from '../../../i18n/language';
@@ -12,7 +12,6 @@ interface JobFiltersSidebarProps {
   onReset: () => void;
 }
 
-const MAX_SALARY_MILLION = 100;
 const SALARY_PRESETS = [
   { label: 'Dưới 10', min: null, max: 10 },
   { label: '10–20', min: 10, max: 20 },

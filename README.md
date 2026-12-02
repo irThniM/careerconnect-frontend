@@ -29,6 +29,7 @@ Login sessions are isolated by candidate, employer, and admin portal. See [sessi
 
 ```bash
 npm run lint
+npm test
 npm run build
 ```
 
@@ -38,4 +39,5 @@ npm run build
 - `src/components`: reusable UI grouped by feature and user role.
 - `src/layouts`: page shells for candidates, employers, and administrators.
 - `src/pages`: route-level screens.
+- `src/features`: workflows such as applications, CV builder, offers and payments.
 - `src/utils`: shared helpers and form schemas.

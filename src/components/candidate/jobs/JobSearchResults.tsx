@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import type { JobDetails, JobListItem, JobSearchResponse } from '../../../api/jobs';
 import JobCard from './JobCard';
 import SelectedJobSummary from './SelectedJobSummary';
@@ -26,6 +26,7 @@ const resultsGrid = "grid grid-cols-1 items-start gap-space-md lg:grid-cols-[min
 
 const JobSearchResults: React.FC<Props> = ({ loading, error, results, personalized, hasFilters, selectedJob, selectedDetails, detailsLoading, detailsError, onSelectJob, onResetSearch, onPageChange, onRetry }) => {
   const { t } = useLanguage();
+  const { search } = useLocation();
   const totalPages = Math.max(1, Math.ceil(results.totalCount / results.pageSize));
 
   if (error) return <div role="alert" className="min-w-0 border-t border-error/30 bg-surface p-space-md text-body-regular text-error">
@@ -35,7 +36,7 @@ const JobSearchResults: React.FC<Props> = ({ loading, error, results, personaliz
 
   if (loading) return <div className={resultsGrid} role="status" aria-label={t("Đang tải việc làm")}>
     <div className="grid gap-2">{Array.from({ length: 4 }, (_, index) => <div key={index} className="h-32 bg-surface-container motion-safe:animate-pulse" />)}</div>
-    <div className="h-96 bg-surface-container motion-safe:animate-pulse" />
+    <div className="hidden h-96 bg-surface-container motion-safe:animate-pulse lg:block" />
   </div>;
 
   if (!results.items.length) {
@@ -55,9 +56,9 @@ const JobSearchResults: React.FC<Props> = ({ loading, error, results, personaliz
   return <div className="min-w-0">
     <div className={resultsGrid}>
       <div className="min-w-0 border-t border-outline-variant" aria-label={t("Danh sách việc làm")}>
-        {results.items.map(job => <JobCard key={job.id} job={job} selected={job.id === selectedJob?.id} onSelect={onSelectJob} />)}
+        {results.items.map(job => <JobCard key={job.id} job={job} selected={job.id === selectedJob?.id} onSelect={onSelectJob} returnSearch={search} />)}
       </div>
-      <SelectedJobSummary job={selectedJob} details={selectedDetails} detailsLoading={detailsLoading} detailsError={detailsError} />
+      <SelectedJobSummary job={selectedJob} details={selectedDetails} detailsLoading={detailsLoading} detailsError={detailsError} returnSearch={search} />
     </div>
     {totalPages > 1 && <nav aria-label={t("Phân trang việc làm")} className="mt-space-xl flex items-center justify-center gap-space-sm">
       <button type="button" disabled={results.page <= 1} onClick={() => onPageChange(results.page - 1)}

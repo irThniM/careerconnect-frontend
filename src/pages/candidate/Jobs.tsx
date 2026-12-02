@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { getJobDetails, searchCandidateJobMatches, searchJobs, type JobDetails, type JobSearchResponse } from '../../api/jobs';
 import JobFiltersSidebar from '../../components/candidate/jobs/JobFiltersSidebar';
 import JobSearchHeader from '../../components/candidate/jobs/JobSearchHeader';
@@ -24,6 +24,7 @@ const Jobs: React.FC = () => {
   const { preferences: { jobPageSize } } = usePortalPreferences('Candidate');
   const [searchParams, setSearchParams] = useSearchParams();
   const searchKey = searchParams.toString();
+  const useProfileMatches = sessionKey !== null && searchParams.get('view') !== 'all';
   const [draftState, setDraftState] = useState(() => ({ searchKey, form: readJobSearchForm(new URLSearchParams(searchKey)) }));
   const form = draftState.searchKey === searchKey ? draftState.form : readJobSearchForm(new URLSearchParams(searchKey));
   const setForm: Dispatch<SetStateAction<JobSearchForm>> = useCallback((nextForm) => {
@@ -61,7 +62,7 @@ const Jobs: React.FC = () => {
 
     async function load() {
       try {
-        const matches = sessionKey === null ? null : await searchCandidateJobMatches(request, signal);
+        const matches = useProfileMatches ? await searchCandidateJobMatches(request, signal) : null;
         if (signal.aborted) return;
         const results = matches ?? await searchJobs(request, signal);
         if (!signal.aborted) setSearchState({ requestKey, results, error: '', personalized: matches !== null });
@@ -75,7 +76,7 @@ const Jobs: React.FC = () => {
 
     void load();
     return () => controller.abort();
-  }, [jobPageSize, requestKey, searchKey, sessionKey]);
+  }, [jobPageSize, requestKey, searchKey, useProfileMatches]);
 
   const selectedJob = results.items.find((job) => job.id === selectedJobId) ?? results.items[0] ?? null;
   const selectedDetailsId = selectedJob?.id ?? null;
@@ -94,9 +95,21 @@ const Jobs: React.FC = () => {
   const selectedDetails = detailsAreCurrent ? detailsState.details : null;
   const detailsLoading = selectedDetailsId !== null && !detailsAreCurrent;
   const detailsError = detailsAreCurrent ? detailsState.error : '';
-  const applySearch = () => setSearchParams(toJobSearchParams(form));
-  const resetSearch = () => { setForm({ ...emptyJobSearchForm }); setSearchParams({}); };
+  const applyFilters = (nextForm: JobSearchForm) => {
+    const next = toJobSearchParams(nextForm);
+    if (searchParams.get('view') === 'all') next.set('view', 'all');
+    setSearchParams(next);
+  };
+  const applySearch = () => applyFilters(form);
+  const resetSearch = () => { setForm({ ...emptyJobSearchForm }); applyFilters(emptyJobSearchForm); };
   const submitSearch = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); applySearch(); };
+  const getViewQuery = (view: 'all' | 'matches') => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('page');
+    if (view === 'all') next.set('view', 'all');
+    else next.delete('view');
+    return `?${next.toString()}`;
+  };
   const goToPage = (page: number) => {
     const next = new URLSearchParams(searchParams);
     if (page <= 1) next.delete('page');
@@ -109,10 +122,21 @@ const Jobs: React.FC = () => {
     <section className="cc-jobs flex-1 bg-background pb-space-2xl">
       <JobSearchHeader form={form} personalized={personalized} onKeywordChange={(keyword) => setForm((current) => ({ ...current, keyword }))} onSubmit={submitSearch}/>
       <div className="cc-site-width pt-6">
+        {sessionKey !== null && <div className="mb-4 flex flex-wrap gap-x-5 gap-y-1 border-b border-outline-variant text-sm font-semibold">
+          {(['all', 'matches'] as const).map(view => <Link key={view} to={getViewQuery(view)}
+            aria-current={useProfileMatches === (view === 'matches') ? 'true' : undefined}
+            className="border-b-2 border-transparent px-1 pb-2 text-on-surface-variant hover:text-primary aria-[current=true]:border-primary aria-[current=true]:text-primary">
+            {t(view === 'all' ? "Tất cả việc làm" : "Phù hợp với hồ sơ")}
+          </Link>)}
+        </div>}
+        {!loading && !error && useProfileMatches && !personalized && <p className="mb-3 text-sm text-on-surface-variant">
+          {t("Bổ sung thông tin hồ sơ để xem việc làm phù hợp.")}{' '}
+          <Link to="/profile" className="font-semibold text-primary underline">{t("Cập nhật hồ sơ")}</Link>
+        </p>}
         {!loading && !error && <p className="mb-3 text-sm font-medium text-on-surface-variant" role="status">
           {results.totalCount.toLocaleString(locale)}{' '}{t("kết quả")}
         </p>}
-        {form.companyId && <button type="button" onClick={() => setSearchParams(toJobSearchParams({ ...form, companyId: undefined }))}
+        {form.companyId && <button type="button" onClick={() => applyFilters({ ...form, companyId: undefined })}
           className="mb-4 rounded-sm border border-outline-variant bg-surface px-3 py-2 text-sm font-semibold text-primary hover:underline">{t("Bỏ lọc theo doanh nghiệp")}</button>}
         <div className="mb-4 empty:hidden">
           <SavedJobSearches appliedQuery={appliedFilters.toString()} />

@@ -1,25 +1,25 @@
+import type { ReactNode } from 'react';
 import HomeBannerCarousel from './HomeBannerCarousel';
 import { useLanguage } from '../../../i18n/language';
 
-
 type Props = {
-  jobsReady: boolean;
-  jobsError: boolean;
-  publicJobCount: number;
+  publicJobCount: number | null;
+  children: ReactNode;
 };
 
-export default function CandidateWelcomePanel({ jobsReady, jobsError, publicJobCount }: Props) {
+export default function CandidateWelcomePanel({ publicJobCount, children }: Props) {
   const { t, locale } = useLanguage();
 
-  return <section className="cc-home-hero bg-[#10263e] text-white">
-    <div className="cc-site-width md:pb-6">
-      <div className="px-1 py-5 text-center sm:py-6">
-        <h1 className="text-[clamp(1.5rem,3vw,2.5rem)] font-bold leading-tight tracking-tight">{t("Tìm việc phù hợp với bạn")}</h1>
-        {jobsReady && !jobsError && <p className="mt-2 text-sm text-[#c6d6e6]">
-          <strong className="font-bold text-white">{new Intl.NumberFormat(locale).format(publicJobCount)}</strong>{' '}{t("tin đang tuyển")}
+  return <section className="border-b border-outline-variant bg-surface">
+    <div className="cc-site-width grid items-center gap-8 py-7 md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] md:py-9 lg:gap-12">
+      <div className="min-w-0">
+        <h1 className="text-[clamp(1.9rem,3.25vw,3rem)] font-bold leading-tight tracking-tight text-on-surface">{t("Tìm việc phù hợp với bạn")}</h1>
+        {publicJobCount !== null && <p className="mt-2 text-sm text-on-surface-variant">
+          <strong className="font-semibold text-primary">{publicJobCount.toLocaleString(locale)}</strong>{' '}{t("tin đang tuyển")}
         </p>}
+        {children}
       </div>
-      <HomeBannerCarousel />
+      <div className="hidden min-w-0 md:block"><HomeBannerCarousel /></div>
     </div>
   </section>;
 }

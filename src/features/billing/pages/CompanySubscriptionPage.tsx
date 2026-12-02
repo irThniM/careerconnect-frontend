@@ -59,7 +59,7 @@ function paymentMessage(status: string): { title: string; description: string; c
   switch (status.toUpperCase()) {
     case 'SUCCESS': return { title: 'Thanh toán thành công', description: 'VNPay đã xác nhận giao dịch và gói dịch vụ đã được kích hoạt.', color: 'border-emerald-200 bg-emerald-50 text-emerald-900' };
     case 'FAILED': return { title: 'Giao dịch chưa thành công', description: 'Gói chưa được kích hoạt. Bạn có thể quay lại và thử thanh toán lại.', color: 'border-rose-200 bg-rose-50 text-rose-900' };
-    default: return { title: 'Đang chờ VNPay xác nhận', description: 'Giao dịch đang được đối soát. Hãy tải lại trạng thái sau ít giây.', color: 'border-amber-200 bg-amber-50 text-amber-900' };
+    default: return { title: 'Đang chờ VNPay xác nhận', description: 'Gói dịch vụ sẽ cập nhật sau khi máy chủ nhận xác nhận từ VNPay. Bạn có thể kiểm tra lại tại đây.', color: 'border-amber-200 bg-amber-50 text-amber-900' };
   }
 }
 
@@ -115,6 +115,8 @@ export default function CompanySubscriptionPage() {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    let checksRemaining = 6;
+    let nextCheck: number | undefined;
     async function load() {
       try {
         const [packageResult, { status, subscriptionResult }] = await Promise.all([
@@ -130,6 +132,10 @@ export default function CompanySubscriptionPage() {
         setSubscription(subscriptionResult);
         setPayment(status);
         setError('');
+        if (orderView && status?.status.toUpperCase() === 'PENDING' && checksRemaining > 0) {
+          checksRemaining -= 1;
+          nextCheck = window.setTimeout(load, 5000);
+        }
       } catch (reason) {
         if (!signal.aborted) {
           setPayment(null);
@@ -143,7 +149,10 @@ export default function CompanySubscriptionPage() {
       }
     }
     void load();
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      if (nextCheck !== undefined) window.clearTimeout(nextCheck);
+    };
   }, [isOwner, loadKey, orderView, transactionRef, refreshKey]);
 
   const paymentInfo = useMemo(() => payment ? paymentMessage(payment.status) : null, [payment]);

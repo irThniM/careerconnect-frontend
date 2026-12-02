@@ -1,4 +1,15 @@
 @import "tailwindcss";
+
+@layer base {
+  /* Reserve icon space even before the ligature font loads. */
+  .material-symbols-outlined {
+    box-sizing: content-box;
+    display: inline-block;
+    inline-size: 1em;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
 @config "../tailwind.config.js";
 
 /* Legacy utility colors shared by the three portals. */

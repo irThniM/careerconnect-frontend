@@ -11,6 +11,8 @@ export type JobSearchForm = {
   categoryId?: number;
 };
 
+export const MAX_JOB_SALARY_MILLION = 300;
+
 export const emptyJobSearchForm: JobSearchForm = {
   keyword: '',
   location: '',
@@ -27,10 +29,10 @@ export function readJobSearchForm(params: URLSearchParams): JobSearchForm {
   const categoryId = params.get('categoryId');
   const readSalary = (key: 'salaryMin' | 'salaryMax') => {
     const value = params.get(key);
-    if (value === null) return null;
+    if (!value?.trim()) return null;
 
     const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
+    return Number.isFinite(parsed) && parsed >= 0 && parsed <= MAX_JOB_SALARY_MILLION ? parsed : null;
   };
 
   return {

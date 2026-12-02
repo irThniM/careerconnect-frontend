@@ -68,8 +68,8 @@ const CandidateHeader: React.FC = () => {
     <header className="cc-candidate-header sticky top-0 z-50 shrink-0 border-b border-outline-variant bg-surface">
       <div className="cc-site-width grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 xl:grid-cols-[auto_minmax(0,1fr)_auto] xl:gap-x-6">
         <Link to="/" aria-label={t("Trang chủ CareerConnect")} className="col-start-1 row-start-1 flex h-16 min-w-0 items-center gap-2 rounded-lg text-primary transition-colors hover:text-on-surface focus-visible:outline-primary">
-          <span className="grid size-8 shrink-0 place-items-center rounded-sm bg-primary text-sm font-bold text-on-primary">C</span>
-          <span className="truncate text-base font-bold tracking-tight text-on-surface sm:text-lg">CareerConnect</span>
+          <span className="grid size-8 shrink-0 place-items-center rounded-sm bg-primary text-sm font-bold text-on-primary min-[24rem]:max-sm:hidden">C</span>
+          <span className="hidden truncate text-[13px] font-bold tracking-tight text-on-surface min-[24rem]:inline sm:text-lg">CareerConnect</span>
         </Link>
 
         <CandidateNavigation key={location.key} signedIn={isSignedIn} />

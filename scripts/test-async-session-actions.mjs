@@ -384,6 +384,44 @@ test('a recruiter can view the current package without entering owner billing', 
   h.unmount();
 });
 
+test('a pending order checks the server again and stops when confirmed or when leaving', async () => {
+  for (const leaveBeforeConfirmation of [false, true]) {
+    let requestCount = 0;
+    let nextCheck;
+    const h = harness('Employer', undefined, {
+      getCompanyPaymentStatus: async transactionRef => ({
+        transactionRef, status: ++requestCount === 1 ? 'PENDING' : 'SUCCESS', amount: 50000, packageName: 'Gói thử',
+      }),
+    });
+    h.window.setTimeout = (callback, delay) => {
+      assert.equal(delay, 5000);
+      nextCheck = callback;
+      return 1;
+    };
+    h.window.clearTimeout = () => { nextCheck = undefined; };
+    h.window.location.search = '?vnp_TxnRef=TEST-ORDER&vnp_ResponseCode=00';
+    const Page = h.page('features/billing/pages/CompanySubscriptionPage.tsx');
+    h.render(Page);
+    h.mount();
+    await settle();
+    assert.match(textOf(h.render(Page)), /Đang chờ VNPay xác nhận/);
+    assert.equal(typeof nextCheck, 'function');
+    if (leaveBeforeConfirmation) {
+      h.unmount();
+      assert.equal(nextCheck, undefined);
+      assert.equal(requestCount, 1);
+      continue;
+    }
+    const check = nextCheck;
+    nextCheck = undefined;
+    await check();
+    assert.match(textOf(h.render(Page)), /Thanh toán thành công/);
+    assert.equal(nextCheck, undefined);
+    assert.equal(requestCount, 2);
+    h.unmount();
+  }
+});
+
 test('checkout ignores delayed responses after leaving the page, replacing account or changing portal', async () => {
   for (const invalidate of ['unmount', 'replacement', 'other-portal', 'leave-cart']) {
     const request = deferred();
