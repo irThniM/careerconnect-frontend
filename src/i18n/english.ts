@@ -1,5 +1,6 @@
 // English equivalents for static CareerConnect interface copy.
 export const english: Readonly<Record<string, string>> = {
+  "Chưa tải được trạng thái giao dịch.": "Could not load the payment status.",
   "Đang chờ VNPay xác nhận. Nếu đã thanh toán, hãy kiểm tra lại đơn này trước khi mua thêm.": "Waiting for VNPay confirmation. If you already paid, check this order before buying again.",
   "Kiểm tra đơn đang chờ": "Check pending order",
   "Tìm người cho vị trí đang tuyển": "Find people for your open roles",

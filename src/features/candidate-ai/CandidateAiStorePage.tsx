@@ -4,6 +4,7 @@ import { useAuthSession } from '../../hooks/useAuthSession';
 import { useLanguage } from '../../i18n/language';
 import { getCandidateProfileSessionKey } from '../../utils/candidateProfileSession';
 import { signedPaymentReturn } from '../billing/vnpayReturn';
+import PaymentStatusIcon from '../billing/PaymentStatusIcon';
 import { CandidateAiRequestError, candidateAiRequest, type AiOrder, type AiStore, type CartLine } from './candidateAiApi';
 
 type SavedCart = { quantities: Record<string, number>; checkoutId?: string; reference?: string; jobId?: string };
@@ -237,12 +238,14 @@ function CandidateAiStore({ userId }: { userId: string }) {
     {reference && <section className={panel}>
       <h2 className="font-bold">{t('Kết quả thanh toán')}</h2>
       <p className="mt-1 break-all text-sm text-on-surface-variant">{reference}</p>
-      <p role="status" className="mt-2 text-sm">
-        {t(activeOrder ? {
+      <p role="status" className="mt-3 flex items-center gap-2 text-sm">
+        {activeOrder?.status === 'SUCCESS' ? <PaymentStatusIcon status="success" />
+          : !error && (checkingPayment || !activeOrder) ? <PaymentStatusIcon status="checking" /> : null}
+        {t(checkingPayment ? 'Đang kiểm tra giao dịch…' : activeOrder ? {
           SUCCESS: 'Thanh toán thành công. Lượt phân tích đã được cộng.',
           FAILED: 'Thanh toán chưa thành công. Giỏ hàng của bạn vẫn còn.',
           PENDING: 'Đang chờ VNPay xác nhận. Nếu đã thanh toán, hãy kiểm tra lại đơn này trước khi mua thêm.',
-        }[activeOrder.status] : 'Đang kiểm tra giao dịch…')}
+        }[activeOrder.status] : error ? 'Chưa tải được trạng thái giao dịch.' : 'Đang kiểm tra giao dịch…')}
       </p>
       {activeOrder?.status === 'FAILED' && <button type="button" className={secondary + ' mt-3'}
         onClick={() => cart.reference === reference ? resetCheckout() : show('cart')}>{t('Quay lại giỏ hàng')}</button>}

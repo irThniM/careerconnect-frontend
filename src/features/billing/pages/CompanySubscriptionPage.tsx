@@ -11,6 +11,7 @@ import {
   type CompanySubscription,
 } from '../../../api/billing';
 import { signedPaymentReturn } from '../vnpayReturn';
+import PaymentStatusIcon from '../PaymentStatusIcon';
 import { getAuthSessionSnapshot, getPortalAccountType } from '../../../utils/auth';
 import { createProfileOperationGate } from '../../../utils/candidateProfileSession';
 import { useLanguage } from '../../../i18n/language';
@@ -235,10 +236,13 @@ export default function CompanySubscriptionPage() {
 
         {!loading && error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{t(error)}</div>}
 
-        {orderView && loading && <p role="status" className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 text-on-surface">{t('Đang tải giao dịch…')}</p>}
+        {orderView && loading && <p role="status" className="flex items-center gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 text-on-surface"><PaymentStatusIcon status="checking" />{t('Đang tải giao dịch…')}</p>}
         {payment && paymentInfo && <section aria-live="polite" className={`rounded-2xl border p-5 ${paymentInfo.color}`}>
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div><h2 className="font-bold">{t(paymentInfo.title)}</h2><p className="mt-1 text-sm">{t(paymentInfo.description)}</p><p className="mt-2 text-xs">{t("Mã giao dịch:")}{' '}<strong>{payment.transactionRef}</strong> · {payment.packageName} · {money.format(payment.amount)}</p></div>
+            <div className="flex items-start gap-3">
+              {payment.status.toUpperCase() === 'SUCCESS' ? <PaymentStatusIcon status="success" /> : refreshing && <PaymentStatusIcon status="checking" />}
+              <div><h2 className="font-bold">{t(paymentInfo.title)}</h2><p className="mt-1 text-sm">{t(paymentInfo.description)}</p><p className="mt-2 text-xs">{t("Mã giao dịch:")}{' '}<strong>{payment.transactionRef}</strong> · {payment.packageName} · {money.format(payment.amount)}</p></div>
+            </div>
             {payment.status.toUpperCase() === 'PENDING' && <button type="button" onClick={refresh} disabled={refreshing} className="rounded-lg border border-current/20 bg-white/70 px-3 py-2 text-sm font-semibold">{t("Kiểm tra lại")}</button>}
           </div>
         </section>}

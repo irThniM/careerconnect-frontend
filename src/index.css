@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@keyframes payment-confirmed {
+  from { opacity: 0; transform: scale(.78); }
+  to { opacity: 1; transform: scale(1); }
+}
+
 @font-face {
   font-family: "Inter";
   font-style: normal;
