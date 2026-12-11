@@ -11,15 +11,12 @@ export default function CandidateWelcomePanel({ publicJobCount, children }: Prop
   const { t, locale } = useLanguage();
 
   return <section className="border-b border-outline-variant bg-surface">
-    <div className="cc-site-width grid items-center gap-8 py-7 md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] md:py-9 lg:gap-12">
-      <div className="min-w-0">
-        <h1 className="text-[clamp(1.9rem,3.25vw,3rem)] font-bold leading-tight tracking-tight text-on-surface">{t("Tìm việc phù hợp với bạn")}</h1>
-        {publicJobCount !== null && <p className="mt-2 text-sm text-on-surface-variant">
-          <strong className="font-semibold text-primary">{publicJobCount.toLocaleString(locale)}</strong>{' '}{t("tin đang tuyển")}
-        </p>}
-        {children}
-      </div>
-      <div className="hidden min-w-0 md:block"><HomeBannerCarousel /></div>
-    </div>
+    <HomeBannerCarousel>
+      <h1 className="max-w-2xl text-[clamp(2rem,3.7vw,3.5rem)] font-bold leading-[1.08] tracking-tight">{t("Tìm việc phù hợp với bạn")}</h1>
+      {publicJobCount !== null && <p className="mt-3 text-sm font-medium text-white/90">
+        {publicJobCount.toLocaleString(locale)}{' '}{t("tin đang tuyển")}
+      </p>}
+    </HomeBannerCarousel>
+    <div className="cc-site-width py-4 sm:py-5">{children}</div>
   </section>;
 }

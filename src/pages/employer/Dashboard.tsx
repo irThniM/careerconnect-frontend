@@ -23,10 +23,10 @@ const reportMetrics = [
 
 export default function Dashboard() {
   const { t, locale } = useLanguage();
-  const { dashboard, isLoading, error, refresh } = useEmployerDashboard();
+  const { dashboard, isLoading, error, refreshKey, refresh } = useEmployerDashboard();
   const verified = dashboard?.companyVerified === true;
-  const report = useWorkspaceData<HiringReportRow[]>(verified ? `${workspacePath}/report?days=30` : null);
-  const notices = useWorkspaceData<{ items: Notice[] }>(verified ? 'notifications' : null);
+  const report = useWorkspaceData<HiringReportRow[]>(verified ? `${workspacePath}/report?days=30` : null, refreshKey);
+  const notices = useWorkspaceData<{ items: Notice[] }>(verified ? 'notifications' : null, refreshKey);
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'Asia/Ho_Chi_Minh' });
   const canPost = verified && (dashboard.hasUnlimitedJobPosts || dashboard.jobPostCreditsRemaining > 0);
   const openJobs = (dashboard?.recentJobs ?? []).filter(job => getJobPublicationStatus(job) === 'OPEN').slice(0, 4);

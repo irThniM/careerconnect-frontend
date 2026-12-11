@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
+  confirmCompanyPaymentReturn,
   createCompanyCheckout,
   getCompanyPackages,
   getCompanyPaymentStatus,
@@ -9,6 +10,7 @@ import {
   type CompanyPaymentStatus,
   type CompanySubscription,
 } from '../../../api/billing';
+import { signedPaymentReturn } from '../vnpayReturn';
 import { getAuthSessionSnapshot, getPortalAccountType } from '../../../utils/auth';
 import { createProfileOperationGate } from '../../../utils/candidateProfileSession';
 import { useLanguage } from '../../../i18n/language';
@@ -66,13 +68,14 @@ function paymentMessage(status: string): { title: string; description: string; c
 export default function CompanySubscriptionPage() {
   const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { dashboard } = useEmployerDashboard();
+  const { dashboard, refresh: refreshDashboard } = useEmployerDashboard();
   const cart = useServiceCart();
   const isOwner = dashboard?.memberRole === 'OWNER';
   const activeOnly = !isOwner || searchParams.get('view') === 'active';
   const offersOnly = isOwner && searchParams.get('view') === 'offers';
   const cartView = isOwner && searchParams.get('view') === 'cart';
   const transactionRef = isOwner ? searchParams.get('transactionRef') || searchParams.get('vnp_TxnRef') : null;
+  const returnFields = useMemo(() => signedPaymentReturn(searchParams, transactionRef), [searchParams, transactionRef]);
   const orderView = Boolean(transactionRef) && !cartView;
   const loadKey = JSON.stringify([isOwner, orderView, transactionRef]);
   const [packages, setPackages] = useState<CompanyPackage[]>([]);
@@ -117,12 +120,18 @@ export default function CompanySubscriptionPage() {
     const { signal } = controller;
     let checksRemaining = 6;
     let nextCheck: number | undefined;
+    let submittedReturn = false;
     async function load() {
       try {
         const [packageResult, { status, subscriptionResult }] = await Promise.all([
           isOwner && !orderView ? getCompanyPackages(signal) : Promise.resolve([]),
           (async () => {
-            const status = transactionRef ? await getCompanyPaymentStatus(transactionRef, signal) : null;
+            let status = transactionRef ? await getCompanyPaymentStatus(transactionRef, signal) : null;
+            if (transactionRef && returnFields && !submittedReturn && status?.status === 'PENDING') {
+              submittedReturn = true;
+              status = await confirmCompanyPaymentReturn(transactionRef, returnFields, signal).catch(() => null) ?? status;
+              if (!signal.aborted && status.status === 'SUCCESS') refreshDashboard();
+            }
             const subscriptionResult = orderView ? null : await getCurrentCompanySubscription(signal);
             return { status, subscriptionResult };
           })(),
@@ -153,7 +162,7 @@ export default function CompanySubscriptionPage() {
       controller.abort();
       if (nextCheck !== undefined) window.clearTimeout(nextCheck);
     };
-  }, [isOwner, loadKey, orderView, transactionRef, refreshKey]);
+  }, [isOwner, loadKey, orderView, transactionRef, refreshKey, returnFields, refreshDashboard]);
 
   const paymentInfo = useMemo(() => payment ? paymentMessage(payment.status) : null, [payment]);
   const upgradePackages = useMemo(

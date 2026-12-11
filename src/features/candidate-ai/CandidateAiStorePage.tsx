@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuthSession } from '../../hooks/useAuthSession';
 import { useLanguage } from '../../i18n/language';
 import { getCandidateProfileSessionKey } from '../../utils/candidateProfileSession';
-import { candidateAiRequest, type AiOrder, type AiStore, type CartLine } from './candidateAiApi';
+import { signedPaymentReturn } from '../billing/vnpayReturn';
+import { CandidateAiRequestError, candidateAiRequest, type AiOrder, type AiStore, type CartLine } from './candidateAiApi';
 
 type SavedCart = { quantities: Record<string, number>; checkoutId?: string; reference?: string; jobId?: string };
 
@@ -20,14 +21,19 @@ function storeCart(key: string, value: SavedCart) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Browser storage may be disabled. */ }
 }
 
-const panel = 'rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 shadow-sm sm:p-6';
+const panel = 'border border-outline-variant bg-surface-container-lowest p-4 sm:p-6';
 const secondary = 'rounded-lg border border-outline-variant px-3 py-2 text-sm font-semibold text-primary hover:bg-surface-container';
 const primary = 'rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary disabled:opacity-55';
 const statusLabels = { SUCCESS: 'Thành công', FAILED: 'Không thành công', PENDING: 'Chờ xác nhận' } as const;
+const sandboxOrigins = new Set(['https://sandbox.vnpayment.vn', 'https://sandbox.vnpaytest.vn']);
 
 export default function CandidateAiStorePage() {
-  const { t, locale } = useLanguage();
   const { userId } = useAuthSession('Candidate');
+  return userId ? <CandidateAiStore key={userId} userId={userId} /> : null;
+}
+
+function CandidateAiStore({ userId }: { userId: string }) {
+  const { t, locale } = useLanguage();
   const [search, setSearch] = useSearchParams();
   const storageKey = 'careerconnect.candidate-ai-cart.' + userId;
   const [cart, setCart] = useState(() => readCart(storageKey));
@@ -35,11 +41,16 @@ export default function CandidateAiStorePage() {
   const [returnOrder, setReturnOrder] = useState<AiOrder | null>(null);
   const [error, setError] = useState('');
   const [checkoutError, setCheckoutError] = useState('');
+  const [paymentCheck, setPaymentCheck] = useState<{ reference: string; error?: string } | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [expiredReference, setExpiredReference] = useState<string>();
   const checkoutRequest = useRef<AbortController | null>(null);
+  const paymentRequest = useRef<AbortController | null>(null);
+  const autoChecked = useRef(new Set<string>());
   const ref = search.get('transactionRef') ?? search.get('vnp_TxnRef');
   const reference = ref && /^CAI[A-F0-9]{32}$/.test(ref) ? ref : null;
+  const returnFields = useMemo(() => signedPaymentReturn(search, reference), [search, reference]);
   const rawJobId = search.get('job') ?? (reference && cart.reference === reference ? cart.jobId : undefined);
   const jobId = rawJobId && /^\d+$/.test(rawJobId) ? rawJobId : null;
   const cartView = search.get('view') === 'cart';
@@ -52,8 +63,23 @@ export default function CandidateAiStorePage() {
   const total = items.reduce((amount, item) => amount + item.price * item.quantity, 0);
   const selectedCredits = items.reduce((sum, item) => sum + item.credits * item.quantity, 0);
   const activeOrder = returnOrder?.reference === reference ? returnOrder : undefined;
+  const activeCheck = paymentCheck?.reference === reference ? paymentCheck : null;
+  const checkingPayment = activeCheck !== null && !activeCheck.error;
+  const cartOrder = store?.orders.find(order => order.reference === cart.reference);
+  const awaitingCartPayment = cartOrder?.status === 'PENDING';
+  const checkoutDeadline = awaitingCartPayment ? Date.parse(cartOrder.createdAt) + 15 * 60_000 : 0;
+  const pendingReference = awaitingCartPayment ? cartOrder.reference : null;
+
+  useEffect(() => {
+    if (!pendingReference || !checkoutDeadline) return;
+    const timer = window.setTimeout(() => setExpiredReference(pendingReference), Math.max(0, checkoutDeadline - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [checkoutDeadline, pendingReference]);
 
   useEffect(() => () => checkoutRequest.current?.abort(), []);
+  useEffect(() => () => {
+    paymentRequest.current?.abort();
+  }, [reference, storageKey]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -67,13 +93,13 @@ export default function CandidateAiStorePage() {
         setStore(data);
         setReturnOrder(status);
         setError('');
-        if (status?.status === 'SUCCESS') {
-          const saved = readCart(storageKey);
-          if (saved.reference === reference && Object.keys(saved.quantities).length) {
-            const next = { ...saved, quantities: {} };
-            storeCart(storageKey, next);
-            setCart(next);
-          }
+        const saved = readCart(storageKey);
+        const paidCart = saved.reference && (status?.reference === saved.reference && status.status === 'SUCCESS'
+          || data.orders.some(order => order.reference === saved.reference && order.status === 'SUCCESS'));
+        if (paidCart && Object.keys(saved.quantities).length) {
+          const next = { quantities: {}, reference: saved.reference, jobId: saved.jobId };
+          storeCart(storageKey, next);
+          setCart(next);
         }
         if (status?.status === 'PENDING' && attempt < 8)
           timer = window.setTimeout(() => void load(attempt + 1), 2500);
@@ -85,6 +111,47 @@ export default function CandidateAiStorePage() {
     void load(0);
     return () => { controller.abort(); window.clearTimeout(timer); };
   }, [reference, refresh, storageKey]);
+
+  const checkPayment = useCallback(async (orderReference: string, fields?: Record<string, string> | null) => {
+    const scope = getCandidateProfileSessionKey();
+    if (!scope || paymentRequest.current) return;
+    const controller = new AbortController();
+    paymentRequest.current = controller;
+    setPaymentCheck({ reference: orderReference });
+    try {
+      const orderPath = 'orders/' + orderReference;
+      const confirmation = fields && await candidateAiRequest<AiOrder>(orderPath + '/confirm-return', {
+        method: 'POST', body: JSON.stringify(fields), signal: controller.signal,
+      }).catch(() => null);
+      if (!confirmation && !controller.signal.aborted) {
+        await candidateAiRequest<AiOrder>(orderPath + '/reconcile', { method: 'POST', signal: controller.signal });
+      }
+      if (!controller.signal.aborted && scope === getCandidateProfileSessionKey()) {
+        setPaymentCheck(null);
+        setRefresh(value => value + 1);
+      }
+    } catch (cause) {
+      if (!controller.signal.aborted && scope === getCandidateProfileSessionKey()) {
+        const error = cause instanceof CandidateAiRequestError && cause.status === 429
+          ? 'Bạn vừa kiểm tra nhiều lần. Vui lòng thử lại sau một phút.'
+          : 'Chưa thể kiểm tra giao dịch với VNPay. Vui lòng thử lại sau.';
+        setPaymentCheck({ reference: orderReference, error });
+      }
+    } finally {
+      if (paymentRequest.current === controller) {
+        paymentRequest.current = null;
+        if (controller.signal.aborted) setPaymentCheck(null);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!reference || !returnFields || activeOrder?.status !== 'PENDING' || paymentRequest.current) return;
+    const key = storageKey + ':' + reference;
+    if (autoChecked.current.has(key)) return;
+    autoChecked.current.add(key);
+    void checkPayment(reference, returnFields);
+  }, [activeOrder?.status, checkPayment, reference, returnFields, storageKey]);
 
   function show(view: 'store' | 'cart') {
     const next = new URLSearchParams();
@@ -106,7 +173,7 @@ export default function CandidateAiStorePage() {
 
   async function pay() {
     const scope = getCandidateProfileSessionKey();
-    if (!scope || !items.length || checkoutRequest.current) return;
+    if (!scope || !items.length || checkoutRequest.current || awaitingCartPayment) return;
     const controller = new AbortController();
     checkoutRequest.current = controller;
     const checkoutId = cart.checkoutId ?? crypto.randomUUID();
@@ -123,7 +190,7 @@ export default function CandidateAiStorePage() {
       });
       if (controller.signal.aborted || scope !== getCandidateProfileSessionKey()) return;
       const url = new URL(order.checkoutUrl);
-      if (url.origin !== 'https://sandbox.vnpayment.vn' || url.pathname !== '/paymentv2/vpcpay.html')
+      if (!sandboxOrigins.has(url.origin) || url.pathname !== '/paymentv2/vpcpay.html' || url.username || url.password)
         throw new Error('Đường dẫn thanh toán không hợp lệ.');
       storeCart(storageKey, { ...next, reference: order.reference });
       window.location.assign(url.href);
@@ -145,7 +212,7 @@ export default function CandidateAiStorePage() {
     show('cart');
   }
 
-  return <main className="mx-auto w-full max-w-5xl space-y-5 px-gutter-mobile py-8 text-on-surface">
+  return <div className="cc-site-width space-y-5 py-8 text-on-surface">
     <header className={panel}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -174,11 +241,18 @@ export default function CandidateAiStorePage() {
         {t(activeOrder ? {
           SUCCESS: 'Thanh toán thành công. Lượt phân tích đã được cộng.',
           FAILED: 'Thanh toán chưa thành công. Giỏ hàng của bạn vẫn còn.',
-          PENDING: 'Đang chờ VNPay xác nhận. Số lượt sẽ cập nhật sau khi giao dịch thành công.',
+          PENDING: 'Đang chờ VNPay xác nhận. Nếu đã thanh toán, hãy kiểm tra lại đơn này trước khi mua thêm.',
         }[activeOrder.status] : 'Đang kiểm tra giao dịch…')}
       </p>
-      {activeOrder?.status === 'FAILED' && <button type="button" className={secondary + ' mt-3'} onClick={resetCheckout}>{t('Quay lại giỏ hàng')}</button>}
-      {activeOrder?.status === 'PENDING' && <button type="button" className={secondary + ' mt-3'} onClick={() => setRefresh(value => value + 1)}>{t('Kiểm tra lại')}</button>}
+      {activeOrder?.status === 'FAILED' && <button type="button" className={secondary + ' mt-3'}
+        onClick={() => cart.reference === reference ? resetCheckout() : show('cart')}>{t('Quay lại giỏ hàng')}</button>}
+      {activeOrder?.status === 'PENDING' && <>
+        <button type="button" className={secondary + ' mt-3 disabled:opacity-60'}
+          disabled={checkingPayment} onClick={() => void checkPayment(reference, returnFields)}>
+          {t(checkingPayment ? 'Đang kiểm tra giao dịch…' : 'Kiểm tra lại')}
+        </button>
+        {activeCheck?.error && <p role="alert" className="mt-2 text-sm text-error">{t(activeCheck.error)}</p>}
+      </>}
     </section>}
 
     {error && <div className={panel}>
@@ -226,9 +300,14 @@ export default function CandidateAiStorePage() {
               <p className="text-lg font-extrabold">{t('Tổng thanh toán')} · {currency.format(total)}</p>
               <p className="text-sm">{t('{count} lượt phân tích', { count: selectedCredits })}</p>
             </div>
-            <button type="button" className={primary} disabled={busy} onClick={() => void pay()}>
+            {awaitingCartPayment ? <div className="flex flex-wrap gap-2">
+              <Link className={secondary} to={'?transactionRef=' + cartOrder.reference}>{t('Kiểm tra đơn đang chờ')}</Link>
+              {expiredReference === cartOrder.reference && <button type="button" className={secondary} onClick={resetCheckout}>
+                {t('Tạo phiên thanh toán mới')}
+              </button>}
+            </div> : <button type="button" className={primary} disabled={busy} onClick={() => void pay()}>
               {t(busy ? 'Đang mở VNPay…' : 'Thanh toán VNPay Sandbox')}
-            </button>
+            </button>}
           </div>
           <p className="mt-3 text-xs text-on-surface-variant">{t('Đây là thanh toán thử nghiệm, không thu tiền thật.')}</p>
         </>}
@@ -253,5 +332,5 @@ export default function CandidateAiStorePage() {
         </li>)}
       </ul> : <p className="mt-2 text-sm text-on-surface-variant">{t('Chưa có đơn hàng.')}</p>}
     </section>}
-  </main>;
+  </div>;
 }

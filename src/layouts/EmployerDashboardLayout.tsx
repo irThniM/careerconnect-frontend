@@ -84,7 +84,7 @@ export default function EmployerDashboardLayout() {
   const unlimited = dashboard?.hasUnlimitedJobPosts ?? false;
 
   return (
-    <EmployerDashboardContext.Provider value={{ dashboard, error, isLoading, refresh }}>
+    <EmployerDashboardContext.Provider value={{ dashboard, error, isLoading, refreshKey, refresh }}>
       <EmployerDashboardFrame
         sidebar={<DashboardSidebar companyName={dashboard?.companyName || (isLoading ? 'Đang tải…' : 'Doanh nghiệp của bạn')}
           companyLogoUrl={dashboard?.companyLogoUrl} userEmail={user?.email || ''} isVerified={isVerified}

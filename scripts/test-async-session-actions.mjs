@@ -99,7 +99,8 @@ function harness(role, handler, billing = {}, memberRole = 'OWNER') {
     '../../../utils/auth': auth,
     '../../../utils/candidateProfileSession': gate,
     '../useServiceCart': serviceCart,
-    '../../../layouts/employerDashboardContext': { useEmployerDashboard: () => ({ dashboard: { memberRole } }) },
+    '../vnpayReturn': load('features/billing/vnpayReturn.ts'),
+    '../../../layouts/employerDashboardContext': { useEmployerDashboard: () => ({ dashboard: { memberRole }, refresh() {} }) },
     '../../../api/billing': {
       getCompanyPackages: async () => [packageItem],
       getCurrentCompanySubscription: async () => null,
@@ -222,6 +223,30 @@ test('the company picker loads logos before any search and selects a browsed com
   assert.equal(find(tree, node => node.type?.name === 'CompanyLogo').props.company.logoUrl, company.logoUrl);
   find(tree, node => node.type === 'button' && textOf(node).includes('Chọn')).props.onClick();
   assert.equal(selected.id, company.id);
+  h.unmount();
+});
+
+test('editing the tax ID prevents a late lookup from replacing the new company details', async () => {
+  const oldLookup = deferred();
+  const newLookup = deferred();
+  const h = harness('Employer', path => path.endsWith('0123456789') ? oldLookup.promise : newLookup.promise);
+  const Page = h.page('pages/employer/EmployerRegister.tsx');
+  const form = () => find(h.render(Page, {}), node => node.type === 'RegisterStep1').props;
+  const edit = value => form().handleChange({ target: { name: 'taxCode', value } });
+  const found = name => Response.json({ code: '00', data: { name, address: 'Hà Nội' } });
+
+  form();
+  h.mount();
+  edit('0123456789');
+  const first = form().handleLookupTax();
+  edit('0987654321');
+  const second = form().handleLookupTax();
+  newLookup.resolve(found('Current company'));
+  await second;
+  oldLookup.resolve(found('Previous company'));
+  await first;
+  assert.equal(form().formData.companyName, 'Current company');
+  assert.equal(form().formData.taxCode, '0987654321');
   h.unmount();
 });
 

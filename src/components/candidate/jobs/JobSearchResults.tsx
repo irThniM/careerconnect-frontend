@@ -20,11 +20,12 @@ type Props = {
   onResetSearch: () => void;
   onPageChange: (page: number) => void;
   onRetry: () => void;
+  onRetryDetails: () => void;
 };
 
 const resultsGrid = "grid grid-cols-1 items-start gap-space-md lg:grid-cols-[minmax(0,1.45fr)_minmax(17rem,1fr)]";
 
-const JobSearchResults: React.FC<Props> = ({ loading, error, results, personalized, hasFilters, selectedJob, selectedDetails, detailsLoading, detailsError, onSelectJob, onResetSearch, onPageChange, onRetry }) => {
+const JobSearchResults: React.FC<Props> = ({ loading, error, results, personalized, hasFilters, selectedJob, selectedDetails, detailsLoading, detailsError, onSelectJob, onResetSearch, onPageChange, onRetry, onRetryDetails }) => {
   const { t } = useLanguage();
   const { search } = useLocation();
   const totalPages = Math.max(1, Math.ceil(results.totalCount / results.pageSize));
@@ -58,7 +59,7 @@ const JobSearchResults: React.FC<Props> = ({ loading, error, results, personaliz
       <div className="min-w-0 border-t border-outline-variant" aria-label={t("Danh sách việc làm")}>
         {results.items.map(job => <JobCard key={job.id} job={job} selected={job.id === selectedJob?.id} onSelect={onSelectJob} returnSearch={search} />)}
       </div>
-      <SelectedJobSummary job={selectedJob} details={selectedDetails} detailsLoading={detailsLoading} detailsError={detailsError} returnSearch={search} />
+      <SelectedJobSummary job={selectedJob} details={selectedDetails} detailsLoading={detailsLoading} detailsError={detailsError} onRetry={onRetryDetails} returnSearch={search} />
     </div>
     {totalPages > 1 && <nav aria-label={t("Phân trang việc làm")} className="mt-space-xl flex items-center justify-center gap-space-sm">
       <button type="button" disabled={results.page <= 1} onClick={() => onPageChange(results.page - 1)}

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { workspaceRequest } from './workspaceApi';
 
-export function useWorkspaceData<T>(path: string | null) {
+export function useWorkspaceData<T>(path: string | null, refreshKey = 0) {
   const [revision, setRevision] = useState(0);
-  const key = `${revision}:${path}`;
+  const key = `${refreshKey}:${revision}:${path}`;
   const [state, setState] = useState<{ key: string; data: T | null; error: string } | null>(null);
   useEffect(() => {
     if (!path) return;

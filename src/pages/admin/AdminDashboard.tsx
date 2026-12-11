@@ -47,5 +47,5 @@ export default function AdminDashboard() {
     setRefreshKey(current => current + 1);
   }
 
-  return <DashboardMainContent stats={stats} users={users} companies={companies} jobs={jobs} isLoadingJobs={isLoadingJobs} jobActivityError={jobActivityError} isLoading={isLoading} error={error} onRefresh={refresh} onExport={(kind) => exportAdminReport(kind, users, companies)}/>;
+  return <DashboardMainContent stats={stats} users={users} companies={companies} jobs={jobs} isLoadingJobs={isLoadingJobs} jobActivityError={jobActivityError} isLoading={isLoading} error={error} refreshKey={refreshKey} onRefresh={refresh} onExport={(kind) => exportAdminReport(kind, users, companies)}/>;
 }

@@ -23,10 +23,11 @@ const Home: React.FC = () => {
   const successKey = location.state?.loginSuccess ? location.key : null;
   const [dismissedToastKey, setDismissedToastKey] = useState<string | null>(null);
   const [jobsState, setJobsState] = useState<HomeJobsState>({ ready: false, data: emptyJobs, error: '' });
+  const [jobsAttempt, setJobsAttempt] = useState(0);
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
   const [feedFailed, setFeedFailed] = useState(false);
   const [profileState, setProfileState] = useState<{ sessionKey: string; profile: CandidateProfileSummary | null; error: boolean } | null>(null);
-  const [recommendations, setRecommendations] = useState<{ sessionKey: string; jobs: JobListItem[] | null } | null>(null);
+  const [recommendations, setRecommendations] = useState<{ sessionKey: string; jobs: JobListItem[] | null; failed: boolean } | null>(null);
   const session = useAuthSession('Candidate');
   const signedInCandidate = session.isAuthenticated;
   const sessionKey = signedInCandidate ? session.sessionKey : null;
@@ -47,6 +48,12 @@ const Home: React.FC = () => {
       .catch((error: unknown) => {
         if (!signal.aborted) setJobsState({ ready: true, data: emptyJobs, error: error instanceof Error ? error.message : 'Không thể tải tin tuyển dụng.' });
       });
+    return () => controller.abort();
+  }, [jobsAttempt]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
     listPosts({ q: '', tag: '', saved: false }, null, signal)
       .then(data => { if (!signal.aborted) setPosts(data.items.slice(0, 3)); })
       .catch(() => { if (!signal.aborted) setFeedFailed(true); });
@@ -73,15 +80,16 @@ const Home: React.FC = () => {
       .then(data => {
         if (!signal.aborted) setRecommendations({
           sessionKey,
-          jobs: data.isProfileReady && data.items.length > 0 ? data.items.map(({ job }) => job) : null,
+          jobs: data.isProfileReady ? data.items.map(({ job }) => job) : null,
+          failed: false,
         });
       })
       .catch(() => {
-        if (!signal.aborted) setRecommendations({ sessionKey, jobs: null });
+        if (!signal.aborted) setRecommendations({ sessionKey, jobs: null, failed: true });
       });
 
     return () => controller.abort();
-  }, [sessionKey]);
+  }, [sessionKey, jobsAttempt]);
 
   useEffect(() => {
     if (!successKey) return;
@@ -90,7 +98,7 @@ const Home: React.FC = () => {
   }, [successKey]);
 
   const profileCompletion = getProfileCompletion(profile);
-  const searchHints = [...new Set(openJobs.map(job => job.position.trim()).filter(Boolean))].slice(0, 3);
+  const searchHints = waitingForRecommendations || currentRecommendations?.failed ? [] : [...new Set(openJobs.map(job => job.position.trim()).filter(Boolean))].slice(0, 3);
 
   return (
     <div className="flex w-full flex-col bg-background">
@@ -102,8 +110,13 @@ const Home: React.FC = () => {
       <OpenJobsSection
         jobs={openJobs}
         ready={!waitingForRecommendations && (personalizedJobs !== null || jobsState.ready)}
-        error={personalizedJobs === null ? jobsState.error : ''}
-        personalized={personalizedJobs !== null}
+        error={Boolean(currentRecommendations?.failed || (personalizedJobs === null && jobsState.error))}
+        personalized={personalizedJobs !== null || Boolean(currentRecommendations?.failed)}
+        onRetry={() => {
+          setJobsState({ ready: false, data: emptyJobs, error: '' });
+          setRecommendations(null);
+          setJobsAttempt(attempt => attempt + 1);
+        }}
       />
       <JobCategoriesSection />
       <HiringEmployersSection />

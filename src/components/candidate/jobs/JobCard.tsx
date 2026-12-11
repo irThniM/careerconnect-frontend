@@ -38,6 +38,7 @@ const JobCard: React.FC<{ job: JobListItem; selected: boolean; onSelect: (id: nu
         </span>}
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-end gap-2 pb-3">
+        {!expired && <Link to={`/jobs/${job.id}/analysis`} className="mr-auto inline-flex min-h-10 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:hidden">{t("Phân tích CV")}</Link>}
         <div className="relative flex flex-wrap gap-2"><SaveJobButton job={job} /><JobCompareButton job={job} /></div>
       </div>
     </article>

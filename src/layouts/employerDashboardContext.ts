@@ -4,6 +4,7 @@ import type { EmployerDashboard } from '../api/employer';
 type EmployerDashboardState = {
   dashboard: EmployerDashboard | null;
   isLoading: boolean;
+  refreshKey: number;
   error: string;
   refresh: () => void;
 };

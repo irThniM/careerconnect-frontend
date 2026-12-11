@@ -1,7 +1,7 @@
 import React from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import CandidateHeader from '../components/candidate/common/CandidateHeader';
-import CandidateFooter from '../components/candidate/common/CandidateFooter';
+import PublicFooter from '../components/common/PublicFooter';
 import JobComparisonTray from '../features/job-comparison/components/JobComparisonTray';
 import { useJobComparison } from '../features/job-comparison/useJobComparison';
 import '../candidate-site.css';
@@ -18,7 +18,7 @@ const CandidateLayout: React.FC = () => {
         <Outlet /> 
       </main>
       
-      <CandidateFooter />
+      <PublicFooter />
       {showComparisonTray && <JobComparisonTray />}
     </div>
   );

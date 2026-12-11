@@ -82,6 +82,13 @@ export async function getCompanyPaymentStatus(transactionRef: string, signal?: A
   return response.json() as Promise<CompanyPaymentStatus>;
 }
 
+export async function confirmCompanyPaymentReturn(transactionRef: string, fields: Record<string, string>, signal: AbortSignal) {
+  const response = await apiFetch(`company/billing/payments/${encodeURIComponent(transactionRef)}/confirm-return`, {
+    method: 'POST', body: JSON.stringify(fields), signal,
+  });
+  return response.ok ? await response.json() as CompanyPaymentStatus : null;
+}
+
 export async function getCompanyPaymentHistory(status: string, page: number, signal: AbortSignal): Promise<PaymentHistory> {
   const query = new URLSearchParams({ page: String(page) });
   if (status) query.set('status', status);

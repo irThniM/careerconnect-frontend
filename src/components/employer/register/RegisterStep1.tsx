@@ -52,7 +52,7 @@ const RegisterStep1: React.FC<Props> = ({ googleSetup, formData, joining, onMode
   const Title = googleSetup ? 'h2' : 'h1';
   const companyPicker = <div className="space-y-3">
     <JoinCompanyPicker selected={joinCompany} onSelect={onCompanyChange} />
-    <div className="rounded-xl border border-outline-variant/70 bg-surface-container-low p-4">
+    <div className="rounded-sm border border-outline-variant/70 bg-surface-container-low p-4">
       <label htmlFor="join-license" className="block text-sm font-bold text-on-surface">
         {t('Đối chiếu giấy phép kinh doanh')}{' '}<span className="text-error" aria-hidden="true">*</span>
       </label>
@@ -72,30 +72,12 @@ const RegisterStep1: React.FC<Props> = ({ googleSetup, formData, joining, onMode
 
   return (
     <div className={`flex w-full flex-col gap-5 ${googleSetup ? 'max-w-5xl' : 'mx-auto max-w-[720px]'}`}>
-      <div className={googleSetup ? '' : 'py-2 text-center'}>
+      <div className={googleSetup ? '' : 'py-2'}>
         <Title className="text-2xl font-bold tracking-tight text-on-surface sm:text-[26px]">
           {t(googleSetup ? "Thiết lập hồ sơ nhà tuyển dụng" : "Đăng ký tài khoản Nhà tuyển dụng")}
         </Title>
-        <p className="mt-1 text-sm text-on-surface-variant">
-          {googleSetup ? t("Google đã xác thực email của bạn. Chọn cách bạn tham gia CareerConnect.")
-            : "Cùng tiếp cận hơn 4.000.000+ ứng viên tiềm năng và công nghệ AI tuyển dụng thông minh"}
-        </p>
+        {googleSetup && <p className="mt-1 text-sm text-on-surface-variant">{t("Google đã xác thực email của bạn. Chọn cách bạn tham gia CareerConnect.")}</p>}
       </div>
-
-      {!googleSetup && <div className="bg-[#f0fdf4] border border-[#22c55e]/30 rounded-lg p-4 sm:p-5 shadow-sm transition-all">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2 text-emerald-800 font-bold text-[15px]">
-            <span className="material-symbols-outlined text-emerald-600 text-[22px]">verified</span>
-            <span>Quy định dành cho Nhà tuyển dụng</span>
-          </div>
-          <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 tracking-wide">Lưu ý quan trọng</span>
-        </div>
-        <ul className="mt-3 space-y-2 text-xs sm:text-sm text-slate-700 leading-relaxed pl-1">
-          <li>• Tài khoản dành riêng cho doanh nghiệp / cá nhân có nhu cầu tuyển dụng thực tế.</li>
-          <li>• Cung cấp thông tin chính xác, trung thực về doanh nghiệp.</li>
-          <li>• Tuân thủ Điều khoản sử dụng của CareerConnect.</li>
-        </ul>
-      </div>}
 
       {errorMsg && (
         <div role="alert" className="bg-rose-50 text-rose-600 border border-rose-200 p-3.5 rounded-lg text-[13px] font-medium shadow-sm flex items-start gap-2">
@@ -104,14 +86,14 @@ const RegisterStep1: React.FC<Props> = ({ googleSetup, formData, joining, onMode
         </div>
       )}
 
-      <div className="rounded-xl border border-outline-variant/70 bg-surface-container-lowest p-4 shadow-sm sm:p-6 lg:p-8">
+      <div className="border-t border-outline-variant pt-5">
         <form className="flex flex-col gap-7" onSubmit={handleRegisterSubmit}>
           <fieldset className="grid gap-2 sm:grid-cols-2" disabled={isLoading}>
             <legend className="mb-2 text-sm font-bold">{t('Bạn đăng ký với vai trò nào?')}</legend>
             {[
               { value: 'owner', label: 'Đăng ký doanh nghiệp mới', detail: 'Tạo hồ sơ công ty và xác minh giấy phép kinh doanh.' },
               { value: 'recruiter', label: 'Gia nhập doanh nghiệp đã có', detail: 'Chọn công ty và đối chiếu giấy phép trước khi gửi yêu cầu cho chủ doanh nghiệp.' },
-            ].map(option => <label key={option.value} className="flex cursor-pointer items-center gap-3 rounded-xl border border-outline-variant p-3 text-sm has-checked:border-primary has-checked:bg-primary-fixed/60">
+            ].map(option => <label key={option.value} className="flex cursor-pointer items-center gap-3 rounded-sm border border-outline-variant p-3 text-sm has-checked:border-primary has-checked:bg-primary-fixed/60">
               <input type="radio" name="employer-mode" checked={joining === (option.value === 'recruiter')}
                 onChange={() => onModeChange(option.value === 'recruiter')} className="shrink-0 accent-primary" />
               <span>
@@ -130,33 +112,32 @@ const RegisterStep1: React.FC<Props> = ({ googleSetup, formData, joining, onMode
               <p className="break-all">{formData.email}</p>
             </div>
           </div> : <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
-              <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 font-bold text-xs flex items-center justify-center">1</span>
+            <div className="flex items-center gap-2 border-b border-outline-variant pb-2.5">
               <h2 className="text-base font-bold text-slate-900">{t("Thông tin đăng nhập")}</h2>
             </div>
             
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-slate-700 flex justify-between">
+              <label htmlFor="reg-email" className="text-xs font-semibold text-on-surface flex justify-between">
                 <span>{t("Email đăng nhập")}{' '}<span className="text-rose-500">*</span></span>
               </label>
-              <input name="email" value={formData.email} onChange={handleChange} className="w-full h-10.5 px-3.5 py-2.5 rounded-md border border-slate-300 text-sm focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-none" placeholder="vidu@congty.com" required type="email" />
+              <input id="reg-email" name="email" autoComplete="email" value={formData.email} onChange={handleChange} className="w-full h-10.5 px-3.5 py-2.5 rounded-md border border-outline-variant text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none" placeholder="vidu@congty.com" required type="email" />
             </div>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-700">{t("Mật khẩu")}{' '}<span className="text-rose-500">*</span></label>
+                <label htmlFor="reg-password" className="text-xs font-semibold text-on-surface">{t("Mật khẩu")}{' '}<span className="text-rose-500">*</span></label>
                 <div className="relative">
-                  <input name="password" value={formData.password} onChange={handleChange} className="w-full h-10.5 px-3.5 py-2.5 rounded-md border border-slate-300 text-sm focus:border-emerald-600 outline-none" placeholder={t("Tối thiểu 8 ký tự")} required type={showPassword ? "text" : "password"} />
-                  <button className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 focus:outline-none" onClick={() => setShowPassword(!showPassword)} type="button">
+                  <input id="reg-password" name="password" autoComplete="new-password" value={formData.password} onChange={handleChange} className="w-full h-10.5 px-3.5 py-2.5 rounded-md border border-outline-variant text-sm focus:border-primary outline-none" placeholder={t("Tối thiểu 8 ký tự")} required type={showPassword ? "text" : "password"} />
+                  <button className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 focus-visible:outline-primary" aria-label={t(showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")} onClick={() => setShowPassword(!showPassword)} type="button">
                     <span className="material-symbols-outlined text-[18px]">{showPassword ? "visibility_off" : "visibility"}</span>
                   </button>
                 </div>
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-700">{t("Nhập lại mật khẩu")}{' '}<span className="text-rose-500">*</span></label>
+                <label htmlFor="reg-confirmPassword" className="text-xs font-semibold text-on-surface">{t("Nhập lại mật khẩu")}{' '}<span className="text-rose-500">*</span></label>
                 <div className="relative">
-                  <input name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} className="w-full h-10.5 px-3.5 py-2.5 rounded-md border border-slate-300 text-sm focus:border-emerald-600 outline-none" required type={showConfirmPassword ? "text" : "password"} />
-                  <button className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 focus:outline-none" onClick={() => setShowConfirmPassword(!showConfirmPassword)} type="button">
+                  <input id="reg-confirmPassword" name="confirmPassword" autoComplete="new-password" value={formData.confirmPassword} onChange={handleChange} className="w-full h-10.5 px-3.5 py-2.5 rounded-md border border-outline-variant text-sm focus:border-primary outline-none" required type={showConfirmPassword ? "text" : "password"} />
+                  <button className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 focus-visible:outline-primary" aria-label={t(showConfirmPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")} onClick={() => setShowConfirmPassword(!showConfirmPassword)} type="button">
                     <span className="material-symbols-outlined text-[18px]">{showConfirmPassword ? "visibility_off" : "visibility"}</span>
                   </button>
                 </div>
@@ -166,58 +147,57 @@ const RegisterStep1: React.FC<Props> = ({ googleSetup, formData, joining, onMode
 
           {/* PHẦN 2: THÔNG TIN DOANH NGHIỆP */}
           <div className="flex flex-col gap-4 pt-2">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
-              {!googleSetup && <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 font-bold text-xs flex items-center justify-center">2</span>}
+            <div className="flex items-center gap-2 border-b border-outline-variant pb-2.5">
               <h2 className="text-base font-bold text-on-surface">{t(googleSetup && joining ? "Thông tin liên hệ" : "Thông tin nhà tuyển dụng & Doanh nghiệp")}</h2>
             </div>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-700">{t("Người liên hệ")}{' '}<span className="text-rose-500">*</span></label>
-                <input name="contactName" value={formData.contactName} onChange={handleChange} className="w-full h-10.5 px-3.5 py-2.5 rounded-md border border-slate-300 text-sm focus:border-emerald-600 outline-none" required type="text" />
+                <label htmlFor="reg-contactName" className="text-xs font-semibold text-on-surface">{t("Người liên hệ")}{' '}<span className="text-rose-500">*</span></label>
+                <input id="reg-contactName" name="contactName" value={formData.contactName} onChange={handleChange} className="w-full h-10.5 px-3.5 py-2.5 rounded-md border border-outline-variant text-sm focus:border-primary outline-none" required type="text" />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-700">{t("Số điện thoại")}{' '}<span className="text-rose-500">*</span></label>
-                <input name="phoneNumber" value={formData.phoneNumber} onChange={handleChange} className="w-full h-10.5 px-3.5 py-2.5 rounded-md border border-slate-300 text-sm focus:border-emerald-600 outline-none" required type="tel" />
+                <label htmlFor="reg-phoneNumber" className="text-xs font-semibold text-on-surface">{t("Số điện thoại")}{' '}<span className="text-rose-500">*</span></label>
+                <input id="reg-phoneNumber" name="phoneNumber" value={formData.phoneNumber} onChange={handleChange} className="w-full h-10.5 px-3.5 py-2.5 rounded-md border border-outline-variant text-sm focus:border-primary outline-none" required type="tel" />
               </div>
             </div>
 
             {joining ? (!googleSetup && companyPicker) : <>
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-700 flex justify-between">
+                <label htmlFor="reg-taxCode" className="text-xs font-semibold text-on-surface flex justify-between">
                   <span>{t("Mã số thuế Doanh nghiệp")}{' '}<span className="text-slate-400 font-normal ml-1">{t("(Không bắt buộc)")}</span></span>
                 </label>
                 <div className="flex gap-2">
-                  <input name="taxCode" value={formData.taxCode} onChange={handleChange} className="flex-1 h-10.5 px-3.5 py-2.5 rounded-md border border-slate-300 text-sm focus:border-emerald-600 outline-none uppercase" placeholder="Ví dụ: 0312345678" type="text" />
-                  <button type="button" onClick={handleLookupTax} disabled={isLookingUp || !formData.taxCode} className="px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-md border border-slate-300 flex items-center gap-1.5 disabled:opacity-60">
+                  <input id="reg-taxCode" name="taxCode" value={formData.taxCode} onChange={handleChange} className="min-w-0 flex-1 h-10.5 px-3.5 py-2.5 rounded-md border border-outline-variant text-sm focus:border-primary outline-none uppercase" placeholder="Ví dụ: 0312345678" type="text" />
+                  <button type="button" onClick={handleLookupTax} disabled={isLookingUp || !formData.taxCode} className="px-4 bg-slate-100 hover:bg-slate-200 text-on-surface text-sm font-semibold rounded-md border border-outline-variant flex items-center gap-1.5 disabled:opacity-60">
                     {isLookingUp ? 'Đang tìm...' : t("Tra cứu")}
                   </button>
                 </div>
-                {taxSuccess && <div className="mt-2 text-emerald-700 text-[12px] p-2 bg-emerald-50 rounded-md border border-emerald-200">{taxSuccess}</div>}
-                {taxError && <div className="mt-2 text-rose-600 text-[12px] p-2 bg-rose-50 rounded-md border border-rose-200">{taxError}</div>}
+                {taxSuccess && <div className="mt-2 text-emerald-700 text-[12px] p-2 bg-emerald-50 rounded-md border border-emerald-200">{t(taxSuccess)}</div>}
+                {taxError && <div className="mt-2 text-rose-600 text-[12px] p-2 bg-rose-50 rounded-md border border-rose-200">{t(taxError)}</div>}
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-700">{t("Tên công ty / Doanh nghiệp đầy đủ")}{' '}<span className="text-rose-500">*</span></label>
-                <input name="companyName" value={formData.companyName} onChange={handleChange} className="w-full h-10.5 px-3.5 py-2.5 rounded-md border border-slate-300 text-sm focus:border-emerald-600 outline-none" required type="text" />
+                <label htmlFor="reg-companyName" className="text-xs font-semibold text-on-surface">{t("Tên công ty / Doanh nghiệp đầy đủ")}{' '}<span className="text-rose-500">*</span></label>
+                <input id="reg-companyName" name="companyName" value={formData.companyName} onChange={handleChange} className="w-full h-10.5 px-3.5 py-2.5 rounded-md border border-outline-variant text-sm focus:border-primary outline-none" required type="text" />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-700">{t("Địa chỉ chi tiết văn phòng")}{' '}<span className="text-rose-500">*</span></label>
-                <input name="detailedAddress" value={formData.detailedAddress} onChange={handleChange} className="w-full h-10.5 px-3.5 py-2.5 rounded-md border border-slate-300 text-sm focus:border-emerald-600 outline-none" required type="text" />
+                <label htmlFor="reg-detailedAddress" className="text-xs font-semibold text-on-surface">{t("Địa chỉ chi tiết văn phòng")}{' '}<span className="text-rose-500">*</span></label>
+                <input id="reg-detailedAddress" name="detailedAddress" value={formData.detailedAddress} onChange={handleChange} className="w-full h-10.5 px-3.5 py-2.5 rounded-md border border-outline-variant text-sm focus:border-primary outline-none" required type="text" />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-slate-700">{t("Tỉnh / Thành phố")}{' '}<span className="text-rose-500">*</span></label>
-                  <select name="city" value={formData.city} onChange={handleChange} className="w-full h-10.5 px-3 py-2.5 rounded-md border border-slate-300 text-sm focus:border-emerald-600 outline-none" required>
+                  <label htmlFor="reg-city" className="text-xs font-semibold text-on-surface">{t("Tỉnh / Thành phố")}{' '}<span className="text-rose-500">*</span></label>
+                  <select id="reg-city" name="city" value={formData.city} onChange={handleChange} className="w-full h-10.5 px-3 py-2.5 rounded-md border border-outline-variant text-sm focus:border-primary outline-none" required>
                     <option disabled value="">{t("-- Chọn Tỉnh / Thành phố --")}</option>
                     {Object.keys(VIETNAM_LOCATIONS).map(city => <option key={city} value={city}>{city}</option>)}
                   </select>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-slate-700">{t("Quận / Huyện")}{' '}<span className="text-rose-500">*</span></label>
-                  <select name="district" value={formData.district} onChange={handleChange} className="w-full h-10.5 px-3 py-2.5 rounded-md border border-slate-300 text-sm focus:border-emerald-600 outline-none disabled:bg-slate-50" required disabled={!formData.city}>
+                  <label htmlFor="reg-district" className="text-xs font-semibold text-on-surface">{t("Quận / Huyện")}{' '}<span className="text-rose-500">*</span></label>
+                  <select id="reg-district" name="district" value={formData.district} onChange={handleChange} className="w-full h-10.5 px-3 py-2.5 rounded-md border border-outline-variant text-sm focus:border-primary outline-none disabled:bg-slate-50" required disabled={!formData.city}>
                     <option disabled value="">{t("-- Chọn Quận / Huyện --")}</option>
                     {availableDistricts.map(district => <option key={district} value={district}>{district}</option>)}
                   </select>
@@ -226,15 +206,15 @@ const RegisterStep1: React.FC<Props> = ({ googleSetup, formData, joining, onMode
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-slate-700">{t("Ngành nghề")}{' '}<span className="text-rose-500">*</span></label>
-                  <select name="industry" value={formData.industry} onChange={handleChange} className="w-full h-10.5 px-3 py-2.5 rounded-md border border-slate-300 text-sm focus:border-emerald-600 outline-none" required>
+                  <label htmlFor="reg-industry" className="text-xs font-semibold text-on-surface">{t("Ngành nghề")}{' '}<span className="text-rose-500">*</span></label>
+                  <select id="reg-industry" name="industry" value={formData.industry} onChange={handleChange} className="w-full h-10.5 px-3 py-2.5 rounded-md border border-outline-variant text-sm focus:border-primary outline-none" required>
                     <option disabled value="">{t("-- Chọn ngành nghề chính --")}</option>
                     {INDUSTRIES.map(ind => <option key={ind} value={ind}>{ind}</option>)}
                   </select>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-slate-700">{t("Quy mô công ty")}{' '}<span className="text-rose-500">*</span></label>
-                  <select name="companySize" value={formData.companySize} onChange={handleChange} className="w-full h-10.5 px-3 py-2.5 rounded-md border border-slate-300 text-sm focus:border-emerald-600 outline-none" required>
+                  <label htmlFor="reg-companySize" className="text-xs font-semibold text-on-surface">{t("Quy mô công ty")}{' '}<span className="text-rose-500">*</span></label>
+                  <select id="reg-companySize" name="companySize" value={formData.companySize} onChange={handleChange} className="w-full h-10.5 px-3 py-2.5 rounded-md border border-outline-variant text-sm focus:border-primary outline-none" required>
                     <option disabled value="">{t("-- Chọn quy mô --")}</option>
                     {COMPANY_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
                   </select>
@@ -244,13 +224,11 @@ const RegisterStep1: React.FC<Props> = ({ googleSetup, formData, joining, onMode
           </div>
 
           <div className={`flex flex-col gap-3 pt-2 ${googleSetup ? 'sm:items-end' : ''}`}>
-            <button type="submit" disabled={isLoading} className={`flex min-h-12 items-center justify-center rounded-lg px-5 text-sm font-bold transition-colors disabled:opacity-70 ${googleSetup
-              ? 'bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container'
-              : 'w-full bg-[#00b14f] text-white hover:bg-[#009643]'}`}>
+            <button type="submit" disabled={isLoading} className="flex min-h-12 items-center justify-center rounded-sm bg-primary px-5 text-sm font-bold text-on-primary hover:underline disabled:opacity-70">
               {googleSetup ? t(joining ? "Gửi yêu cầu gia nhập" : "Tạo doanh nghiệp") : t(isLoading ? "Đang gửi mã..." : "Hoàn tất đăng ký")}
             </button>
-            {!googleSetup && <div className="border-t border-slate-100 pt-3 text-center text-sm text-slate-600">
-              {t("Bạn đã có tài khoản?")}{' '}<Link className="text-emerald-600 font-bold hover:underline ml-1" to="/employer/login">{t("Đăng nhập ngay")}</Link>
+            {!googleSetup && <div className="border-t border-outline-variant pt-3 text-center text-sm text-slate-600">
+              {t("Bạn đã có tài khoản?")}{' '}<Link className="text-primary font-bold hover:underline ml-1" to="/employer/login">{t("Đăng nhập ngay")}</Link>
             </div>}
           </div>
         </form>

@@ -1,4 +1,4 @@
-:root:not([data-theme="dark"]) .candidate-site {
+:root:not([data-theme="dark"]) :is(.candidate-site, .employer-public) {
   --cc-background: #f4f6f8;
   --cc-surface: #fff;
   --cc-surface-container-lowest: #fff;

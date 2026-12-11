@@ -88,7 +88,7 @@ const CandidateHeader: React.FC = () => {
             <LanguageSwitcher />
             <SettingsShortcut portal="Candidate" />
             <button type="button" onClick={handleLogout} title={t("Đăng xuất")} aria-label={t("Đăng xuất")}
-              className="hidden h-9 items-center gap-1 rounded-lg border border-outline-variant px-2.5 text-xs font-semibold text-on-surface-variant transition-colors hover:bg-error-container hover:text-on-error-container focus-visible:outline-primary sm:inline-flex">
+              className="inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-lg border border-outline-variant px-1.5 sm:px-2.5 text-xs font-semibold text-on-surface-variant transition-colors hover:bg-error-container hover:text-on-error-container focus-visible:outline-primary">
               <span className="material-symbols-outlined text-base" aria-hidden="true">logout</span>
               <span className="hidden 2xl:inline">{t("Đăng xuất")}</span>
             </button>

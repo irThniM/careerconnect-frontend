@@ -38,12 +38,10 @@ const publicationDateFormatter = new Intl.DateTimeFormat('vi-VN', {
   hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
 });
 
-export function formatPublicationDate(value: string | null | undefined): string {
-  if (!value) return 'Chưa cập nhật';
-  // The API uses UTC; accept older UTC values without a serialized suffix too.
-  const normalized = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : `${value}Z`;
-  const date = new Date(normalized);
-  return Number.isNaN(date.getTime()) ? 'Chưa cập nhật' : `${publicationDateFormatter.format(date)} (UTC+7)`;
+export function formatPublicationDate(value: string | null | undefined, formatter?: Intl.DateTimeFormat): string {
+  const timestamp = jobDeadlineTimestamp(value);
+  if (timestamp === null) return 'Chưa cập nhật';
+  return formatter ? formatter.format(timestamp) : `${publicationDateFormatter.format(timestamp)} (UTC+7)`;
 }
 
 export function isJobExpired(deadline: string | null | undefined, now = Date.now()): boolean {

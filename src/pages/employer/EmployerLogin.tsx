@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { useNavigate, Link, Navigate } from 'react-router-dom';
+import { useNavigate, Navigate } from 'react-router-dom';
 import { apiFetch } from '../../api/client';
-import LoginHeader from '../../components/employer/login/LoginHeader';
+import EmployerHeader from '../../components/employer/common/EmployerHeader';
+import PublicFooter from '../../components/common/PublicFooter';
 import LoginForm from '../../components/employer/login/LoginForm';
 import LoadingOverlay from '../../components/common/LoadingOverlay';
 import { saveAuthSession } from '../../utils/auth';
@@ -88,11 +89,11 @@ const EmployerLogin: React.FC = () => {
   if (session.isAuthenticated) return <Navigate to="/employer/dashboard" replace />;
 
   return (
-    <div className="bg-[#f4f5f7] font-sans text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+    <div className="employer-public flex min-h-screen flex-col bg-surface-container-lowest font-body-regular text-on-surface">
       
-      <LoginHeader />
+      <EmployerHeader />
 
-      <main className="flex-grow py-8 sm:py-10 px-4 sm:px-6">
+      <main className="flex-1 px-5 py-8 sm:px-8 sm:py-12">
         <LoginForm 
           email={email} setEmail={setEmail}
           password={password} setPassword={setPassword}
@@ -101,28 +102,8 @@ const EmployerLogin: React.FC = () => {
           onGoogleSignIn={(credential, password) => handleLoginSubmit(null, credential, password)}
           isLoading={isLoading} errorMsg={errorMsg}
         />
-        <div className="text-center mt-6 text-xs text-slate-400">
-          © 2026 CareerConnect Corporation. Hệ sinh thái tuyển dụng nhân tài thông minh.
-        </div>
       </main>
-
-      {/* BOTTOM SIMPLE FOOTER */}
-      <footer className="bg-white border-t border-slate-200 py-3.5 text-xs text-slate-500 text-center">
-        <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <div>
-            <span>{t("Hotline hỗ trợ Nhà tuyển dụng:")}{' '}</span>
-            <span className="font-semibold text-slate-800">1900 6868 (Phím 2)</span>
-            <span className="mx-2 text-slate-300">|</span>
-            <span>Email: </span>
-            <span className="font-semibold text-slate-800">hotro.ntd@careerconnect.vn</span>
-          </div>
-          <div className="flex items-center space-x-4">
-            <Link to="#" className="hover:text-slate-800">{t("Quy chế hoạt động")}</Link>
-            <Link to="#" className="hover:text-slate-800">{t("Giải quyết khiếu nại")}</Link>
-            <Link to="#" className="hover:text-slate-800">{t("Bảo mật thông tin")}</Link>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
       <LoadingOverlay
         isOpen={isLoading}
         title={t("Đang đăng nhập nhà tuyển dụng")}

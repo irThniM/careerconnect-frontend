@@ -1,0 +1,37 @@
+.cc-auth-form label {
+  display: block;
+  margin-bottom: .375rem;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.cc-auth-form input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  min-height: 2.875rem;
+  padding: .625rem .75rem;
+  border: 1px solid var(--cc-outline);
+  border-radius: .25rem;
+  background: var(--cc-surface);
+  color: var(--cc-on-surface);
+  font-size: 1rem;
+}
+
+.cc-auth-form input:focus-visible {
+  outline: 2px solid var(--cc-primary);
+  outline-offset: 2px;
+}
+
+.cc-auth-form .cc-auth-submit {
+  width: 100%;
+  min-height: 2.875rem;
+  padding: .625rem;
+  border-radius: .25rem;
+  background: var(--cc-primary);
+  color: var(--cc-on-primary, #fff);
+  font-weight: 600;
+}
+
+.cc-auth-form .cc-auth-submit:disabled {
+  opacity: .65;
+}

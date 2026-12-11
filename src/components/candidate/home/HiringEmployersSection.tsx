@@ -88,7 +88,7 @@ export default function HiringEmployersSection() {
           </p>
           <ul className="grid gap-x-4 border-b border-outline-variant sm:grid-cols-2 md:grid-cols-4">
             {data.items.map(employer => <li key={employer.id} className="min-w-0 border-t border-outline-variant">
-              <Link to={data.fromRecentJobs ? `/jobs?keyword=${encodeURIComponent(employer.name)}` : `/jobs?companyId=${employer.id}`}
+              <Link to={data.fromRecentJobs ? `/jobs?view=all&keyword=${encodeURIComponent(employer.name)}` : `/jobs?view=all&companyId=${employer.id}`}
                 className="group flex h-full min-w-0 items-start gap-3 px-2 py-4 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-primary">
                 <Logo key={employer.logoUrl ?? ''} employer={employer} />
                 <div className="flex min-w-0 flex-1 flex-col self-stretch">

@@ -16,10 +16,11 @@ type Props = {
   details: JobDetails | null;
   detailsLoading: boolean;
   detailsError: string;
+  onRetry: () => void;
   returnSearch: string;
 };
 
-const SelectedJobSummary: FC<Props> = ({ job, details, detailsLoading, detailsError, returnSearch }) => {
+const SelectedJobSummary: FC<Props> = ({ job, details, detailsLoading, detailsError, onRetry, returnSearch }) => {
   const { t, locale } = useLanguage();
   const panelRef = useJobPanelHeight();
   const expired = useJobExpiry(job?.applicationDeadline ?? null);
@@ -38,7 +39,10 @@ const SelectedJobSummary: FC<Props> = ({ job, details, detailsLoading, detailsEr
           <div><dt>{t("Kinh nghiệm")}</dt><dd>{job.experienceRequired || t("Chưa cập nhật")}</dd></div>
           <div><dt>{t("Hạn nộp")}</dt><dd>{formatDate(job.applicationDeadline, locale)}</dd></div>
         </dl>
-        {detailsLoading ? <p className="mt-4 text-sm text-on-surface-variant">{t("Đang tải phần tóm tắt…")}</p> : detailsError ? <p role="alert" className="mt-4 text-sm text-error">{detailsError}</p> : details ? <div className="mt-4 flex flex-col gap-3 text-sm">
+        {detailsLoading ? <p className="mt-4 text-sm text-on-surface-variant">{t("Đang tải phần tóm tắt…")}</p> : detailsError ? <div role="alert" className="mt-4 text-sm">
+          <p className="text-error">{t(detailsError)}</p>
+          <button type="button" className="mt-2 font-semibold text-primary underline" onClick={onRetry}>{t("Thử lại")}</button>
+        </div> : details ? <div className="mt-4 flex flex-col gap-3 text-sm">
           <section><h3 className="font-semibold text-on-surface">{t("Mô tả công việc")}</h3><p className="mt-1 whitespace-pre-line font-body-regular text-on-surface-variant">{previewText(details.jobDescription) || 'Nhà tuyển dụng chưa cập nhật.'}</p></section>
           <section><h3 className="font-semibold text-on-surface">{t("Yêu cầu công việc")}</h3><p className="mt-1 whitespace-pre-line font-body-regular text-on-surface-variant">{previewText(details.jobRequirements) || 'Nhà tuyển dụng chưa cập nhật.'}</p></section>
           {details.requiredSkills.length > 0 && <section><h3 className="font-semibold text-on-surface">{t("Kỹ năng")}</h3><div className="mt-2 flex flex-wrap gap-2">{details.requiredSkills.map((skill) => <span key={skill} className="rounded-md bg-surface-container-low px-2.5 py-1 font-tag-chip text-on-surface-variant">{skill}</span>)}</div></section>}

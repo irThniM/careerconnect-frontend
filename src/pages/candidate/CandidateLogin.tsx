@@ -4,9 +4,9 @@ import { apiFetch } from '../../api/client';
 
 // Import đúng cây thư mục candidate
 import CandidateHeader from '../../components/candidate/common/CandidateHeader';
-import CandidateFooter from '../../components/candidate/common/CandidateFooter';
+import PublicFooter from '../../components/common/PublicFooter';
 import CandidateLoginForm from '../../components/candidate/login/CandidateLoginForm';
-import CandidateLoginBanner from '../../components/candidate/login/CandidateLoginBanner';
+import CandidateAuthLayout from '../../components/candidate/common/CandidateAuthLayout';
 import LoadingOverlay from '../../components/common/LoadingOverlay';
 import { saveAuthSession } from '../../utils/auth';
 import { useAuthSession } from '../../hooks/useAuthSession';
@@ -56,9 +56,9 @@ export default function CandidateLogin() {
 
       navigate('/', { state: { loginSuccess: true, fullName: data.fullName || data.email } });
 
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (!loginAttempt.isCurrent(attempt)) return;
-      setErrorMessage(err.message || 'Đã có lỗi xảy ra trong quá trình đăng nhập.');
+      setErrorMessage(err instanceof Error ? err.message : 'Đã có lỗi xảy ra trong quá trình đăng nhập.');
     } finally {
       if (loginAttempt.isCurrent(attempt)) setIsLoading(false);
       loginAttempt.finish(attempt);
@@ -68,30 +68,21 @@ export default function CandidateLogin() {
  if (session.isAuthenticated) return <Navigate to="/" replace />;
 
  return (
-    <div className="bg-background font-body-regular min-h-screen flex flex-col justify-between">
+    <div className="candidate-site bg-background font-body-regular min-h-screen flex flex-col justify-between">
       <CandidateHeader />
 
-      <main className="flex w-full flex-1 flex-col justify-center pb-12">
-        <div className="relative w-full max-w-[1280px] mx-auto px-gutter-desktop py-space-xl lg:py-space-2xl">
-          <div className="absolute top-12 left-1/4 w-96 h-96 rounded-full bg-primary-fixed-dim/20 blur-3xl pointer-events-none -z-10"></div>
-          <div className="absolute bottom-10 right-10 w-[28rem] h-[28rem] rounded-full bg-secondary-fixed/20 blur-3xl pointer-events-none -z-10"></div>
-          
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start">
-            <CandidateLoginForm 
-              email={email} setEmail={setEmail}
-              password={password} setPassword={setPassword}
-              showPassword={showPassword} setShowPassword={setShowPassword}
-              isLoading={isLoading} errorMessage={errorMessage}
-              handleLogin={handleLogin}
+      <CandidateAuthLayout image="careerconnect-office.webp" link="/jobs" label="Khám phá việc làm">
+        <CandidateLoginForm
+          email={email} setEmail={setEmail}
+          password={password} setPassword={setPassword}
+          showPassword={showPassword} setShowPassword={setShowPassword}
+          isLoading={isLoading} errorMessage={errorMessage}
+          handleLogin={handleLogin}
           onGoogleSignIn={(credential, password) => handleLogin(null, credential, password)}
-            />
-            {/* Component giao diện banner nằm riêng biệt */}
-            <CandidateLoginBanner />
-          </div>
-        </div>
-      </main>
+        />
+      </CandidateAuthLayout>
 
-      <CandidateFooter />
+      <PublicFooter />
       <LoadingOverlay
         isOpen={isLoading}
         title={t("Đang đăng nhập")}

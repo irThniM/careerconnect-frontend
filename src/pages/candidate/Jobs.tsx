@@ -44,6 +44,7 @@ const Jobs: React.FC = () => {
   const appliedFilters = toJobSearchParams(readJobSearchForm(searchParams));
   const [selectedJobId, setSelectedJobId] = useState<number | null>(null);
   const [detailsState, setDetailsState] = useState<DetailsState>({ jobId: 0, details: null, error: '' });
+  const [detailsRetry, setDetailsRetry] = useState(0);
 
   useEffect(() => {
     const current = new URLSearchParams(searchKey);
@@ -86,10 +87,10 @@ const Jobs: React.FC = () => {
     getJobDetails(String(selectedDetailsId), controller.signal)
       .then((details) => { if (!controller.signal.aborted) setDetailsState({ jobId: selectedDetailsId, details, error: '' }); })
       .catch((requestError: unknown) => {
-        if (!controller.signal.aborted) setDetailsState({ jobId: selectedDetailsId, details: null, error: requestError instanceof Error ? requestError.message : 'Không thể tải phần tóm tắt việc làm.' });
+        if (!controller.signal.aborted) setDetailsState({ jobId: selectedDetailsId, details: null, error: requestError instanceof Error && !(requestError instanceof TypeError) ? requestError.message : 'Chưa tải được tin tuyển dụng.' });
       });
     return () => controller.abort();
-  }, [selectedDetailsId]);
+  }, [selectedDetailsId, detailsRetry]);
 
   const detailsAreCurrent = selectedDetailsId !== null && detailsState.jobId === selectedDetailsId;
   const selectedDetails = detailsAreCurrent ? detailsState.details : null;
@@ -145,7 +146,11 @@ const Jobs: React.FC = () => {
           <JobFiltersSidebar filters={form} onChange={setForm} onApply={applySearch} onReset={resetSearch}/>
           <JobSearchResults loading={loading} error={error} results={results} personalized={personalized} hasFilters={appliedFilters.size > 0}
             selectedJob={selectedJob} selectedDetails={selectedDetails} detailsLoading={detailsLoading} detailsError={detailsError}
-            onSelectJob={setSelectedJobId} onResetSearch={resetSearch} onPageChange={goToPage} onRetry={() => setRetry(current => current + 1)} />
+            onSelectJob={setSelectedJobId} onResetSearch={resetSearch} onPageChange={goToPage} onRetry={() => setRetry(current => current + 1)}
+            onRetryDetails={() => {
+              setDetailsState({ jobId: 0, details: null, error: '' });
+              setDetailsRetry(current => current + 1);
+            }} />
         </div>
       </div>
     </section>

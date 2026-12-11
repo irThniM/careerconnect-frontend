@@ -19,7 +19,7 @@ const CandidateJobSearch: React.FC<{ suggestions: string[] }> = ({ suggestions }
   };
 
   return (
-    <form role="search" onSubmit={submitSearch} className="mt-5">
+    <form role="search" onSubmit={submitSearch}>
       <div className="cc-home-search grid items-stretch rounded-md border border-outline-variant bg-background text-on-surface">
         <label className="flex min-w-0 items-center gap-2 px-3 py-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary">
           <HomeIcon name="search" className="h-5 w-5 text-lg text-on-surface-variant" />

@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../../api/client';
 
 // Import đúng cây thư mục candidate
 import CandidateHeader from '../../components/candidate/common/CandidateHeader';
-import CandidateFooter from '../../components/candidate/common/CandidateFooter';
+import PublicFooter from '../../components/common/PublicFooter';
 import CandidateRegisterForm from '../../components/candidate/register/CandidateRegisterForm';
-import CandidateRegisterPerks from '../../components/candidate/register/CandidateRegisterPerks';
+import CandidateAuthLayout from '../../components/candidate/common/CandidateAuthLayout';
 import LoadingOverlay from '../../components/common/LoadingOverlay';
 import { useLanguage } from '../../i18n/language';
 
@@ -15,7 +15,6 @@ export default function CandidateRegister() {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -36,6 +35,10 @@ export default function CandidateRegister() {
     e.preventDefault();
     setErrorMsg('');
 
+    if (formData.password.length < 8 || new TextEncoder().encode(formData.password).length > 72) {
+      setErrorMsg(t("Mật khẩu mới cần ít nhất 8 ký tự và không quá 72 byte UTF-8."));
+      return;
+    }
     if (formData.password !== formData.confirmPassword) {
       setErrorMsg('Mật khẩu xác nhận không trùng khớp.');
       return;
@@ -72,50 +75,27 @@ export default function CandidateRegister() {
         retryAt: Date.now() + retryAfterSeconds * 1000,
       } });
 
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Không thể kết nối đến máy chủ.');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Không thể kết nối đến máy chủ.');
     } finally {
       setIsLoading(false);
     }
   };
 
  return (
-    <div className="bg-background font-body-regular text-body-regular text-on-surface antialiased min-h-screen flex flex-col justify-between">
+    <div className="candidate-site bg-background font-body-regular text-body-regular text-on-surface antialiased min-h-screen flex flex-col justify-between">
       <CandidateHeader />
 
-      <main className="flex w-full flex-1 flex-col justify-between bg-background pb-12 pt-6">
-        <div className="max-w-[1280px] mx-auto px-4 md:px-6 w-full">
-          
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-            <div className="flex items-center gap-1 text-on-surface-variant text-xs font-medium">
-              <Link className="hover:text-primary transition-colors flex items-center gap-1" to="/">
-                <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-                <span>{t("Quay lại Trang chủ")}</span>
-              </Link>
-              <span className="text-outline-variant">/</span>
-              <span className="text-on-surface font-medium">{t("Đăng ký tài khoản Ứng viên")}</span>
-            </div>
-            <Link className="inline-flex items-center gap-1 px-4 py-1 rounded-full bg-surface-container hover:bg-surface-container-high transition-colors text-xs text-primary font-medium" to="/employer/register">
-              <span className="material-symbols-outlined text-[16px] text-secondary">business_center</span>
-              <span>Bạn là Nhà tuyển dụng? <strong>{t("Đăng ký tại đây")}</strong></span>
-            </Link>
-          </div>
+      <CandidateAuthLayout image="careerconnect-interview.webp" link="/cam-nang/phong-van" label="Chuẩn bị phỏng vấn">
+        <CandidateRegisterForm
+          formData={formData} handleInputChange={handleInputChange}
+          handleSubmit={handleSubmit}
+          showPassword={showPassword} setShowPassword={setShowPassword}
+          isLoading={isLoading} errorMsg={errorMsg}
+        />
+      </CandidateAuthLayout>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <CandidateRegisterForm 
-              formData={formData} handleInputChange={handleInputChange}
-              handleSubmit={handleSubmit}
-              showPassword={showPassword} setShowPassword={setShowPassword}
-              showConfirmPassword={showConfirmPassword} setShowConfirmPassword={setShowConfirmPassword}
-              isLoading={isLoading} errorMsg={errorMsg}
-            />
-            {/* Component Giao diện Đặc quyền */}
-            <CandidateRegisterPerks />
-          </div>
-        </div>
-      </main>
-
-      <CandidateFooter />
+      <PublicFooter />
       <LoadingOverlay
         isOpen={isLoading}
         title="Đang tạo tài khoản ứng viên"

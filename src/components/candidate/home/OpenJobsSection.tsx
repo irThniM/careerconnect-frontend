@@ -34,24 +34,28 @@ function JobRow({ job }: { job: HomeJob }) {
 type Props = {
   jobs: HomeJob[];
   ready: boolean;
-  error: string;
+  error: boolean;
+  onRetry: () => void;
   personalized: boolean;
 };
 
-export default function OpenJobsSection({ jobs, ready, error, personalized }: Props) {
+export default function OpenJobsSection({ jobs, ready, error, personalized, onRetry }: Props) {
   const { t } = useLanguage();
-  const hasRecommendations = personalized && jobs.length > 0;
+  const hasRecommendations = personalized && !error && jobs.length > 0;
   return <section aria-labelledby="home-open-jobs-heading" className="bg-surface py-8 sm:py-10">
     <div className="cc-site-width">
       <header className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="home-open-jobs-heading" className="cc-section-heading">{t(personalized ? "Việc làm mới phù hợp với hồ sơ" : "Việc làm mới nhất")}</h2>
-        <Link to={hasRecommendations ? '/jobs/recommended' : '/jobs'} className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
-          {t(hasRecommendations ? "Xem tất cả gợi ý" : "Xem tất cả")}{' '}<span aria-hidden="true">→</span>
+        <Link to={hasRecommendations ? '/jobs/recommended' : '/jobs?view=all'} className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+          {t(hasRecommendations ? "Xem tất cả gợi ý" : "Xem tất cả việc làm")}{' '}<span aria-hidden="true">→</span>
         </Link>
       </header>
       {!ready ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label={t("Đang tải việc làm")}>
         {[0, 1, 2, 3, 4, 5].map(item => <div key={item} className="h-24 motion-safe:animate-pulse bg-surface-container" />)}
-      </div> : error ? <p role="alert" className="bg-error-container p-4 text-sm text-on-error-container">{error}</p>
+      </div> : error ? <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-outline-variant py-4 text-sm">
+        <p>{t("Không thể tải danh sách việc làm.")}</p>
+        <button type="button" onClick={onRetry} className="font-semibold text-primary underline">{t("Thử lại")}</button>
+      </div>
         : jobs.length ? <ul className="grid gap-x-5 border-b border-outline-variant sm:grid-cols-2 lg:grid-cols-3">
           {jobs.map(job => <JobRow key={job.id} job={job} />)}
         </ul> : <div className="border-y border-outline-variant py-8 text-center">

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { apiFetch } from '../../api/client';
 
-// Import từ folder register mới tạo
+import EmployerHeader from '../../components/employer/common/EmployerHeader';
+import PublicFooter from '../../components/common/PublicFooter';
 import RegisterStep1 from '../../components/employer/register/RegisterStep1';
 import RegisterStep2 from '../../components/employer/register/RegisterStep2';
 import RegisterStep3 from '../../components/employer/register/RegisterStep3';
@@ -33,6 +34,8 @@ const EmployerRegister: React.FC<{ googleSetup?: boolean }> = ({ googleSetup = f
   const [errorMsg, setErrorMsg] = useState('');
   
   const [isLookingUp, setIsLookingUp] = useState(false);
+  const lookup = useRef<AbortController | null>(null);
+  useEffect(() => () => lookup.current?.abort(), []);
   const [taxSuccess, setTaxSuccess] = useState('');
   const [taxError, setTaxError] = useState('');
   
@@ -42,11 +45,12 @@ const EmployerRegister: React.FC<{ googleSetup?: boolean }> = ({ googleSetup = f
     email: onboarding?.email ?? '', password: '', confirmPassword: '', contactName: onboarding?.fullName ?? '',
     gender: 'male', phoneNumber: '', jobTitle: 'HR', companyName: '', 
     taxCode: '', city: '', district: '', detailedAddress: '', 
-    industry: '', companySize: '', website: '', taxStatus: 'UNVERIFIED' 
+    industry: '', companySize: '', website: ''
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+    if (name === 'taxCode') clearLookup();
     if (name === 'city') {
       setFormData(prev => ({ ...prev, city: value, district: '' }));
     } else {
@@ -54,17 +58,28 @@ const EmployerRegister: React.FC<{ googleSetup?: boolean }> = ({ googleSetup = f
     }
   };
 
+  function clearLookup() {
+    lookup.current?.abort();
+    setIsLookingUp(false);
+    setTaxSuccess('');
+    setTaxError('');
+  }
+
   const handleLookupTax = async () => {
+    clearLookup();
     if (!formData.taxCode) {
       setTaxError('Vui lòng nhập MST trước khi tra cứu.'); return;
     }
-    setIsLookingUp(true); setTaxError(''); setTaxSuccess('');
+    const controller = new AbortController();
+    lookup.current = controller;
+    setIsLookingUp(true);
     try {
-      const res = await apiFetch(`Company/lookup-tax/${encodeURIComponent(formData.taxCode)}`);
-      const result = await res.json(); 
+      const res = await apiFetch(`Company/lookup-tax/${encodeURIComponent(formData.taxCode.trim())}`, { signal: controller.signal });
+      const result = await res.json();
+      if (controller.signal.aborted) return;
       if (res.ok && result.code === '00' && result.data) {
-        let detectedCity = formData.city; 
-        const rawAddress = result.data.address.toLowerCase();
+        let detectedCity: string | undefined;
+        const rawAddress = String(result.data.address ?? '').toLowerCase();
         if (rawAddress.includes('hà nội')) detectedCity = "Hà Nội";
         else if (rawAddress.includes('hồ chí minh') || rawAddress.includes('hcm')) detectedCity = "Hồ Chí Minh";
         else if (rawAddress.includes('đà nẵng')) detectedCity = "Đà Nẵng";
@@ -73,19 +88,17 @@ const EmployerRegister: React.FC<{ googleSetup?: boolean }> = ({ googleSetup = f
           ...prev,
           companyName: result.data.name || prev.companyName,
           detailedAddress: result.data.address || prev.detailedAddress,
-          city: detectedCity,
-          district: prev.city !== detectedCity ? '' : prev.district,
-          taxStatus: 'VERIFIED'
+          city: detectedCity ?? prev.city,
+          district: detectedCity && prev.city !== detectedCity ? '' : prev.district,
         }));
-        setTaxSuccess(`Tra cứu thành công! Trạng thái: ${result.data.status}`);
+        setTaxSuccess('Đã tìm thấy thông tin doanh nghiệp.');
       } else {
-        setFormData(prev => ({ ...prev, taxStatus: 'UNVERIFIED' }));
         setTaxError(result.message || 'Mã số thuế không tồn tại.');
       }
     } catch {
-      setTaxError('Lỗi mạng. Vui lòng đảm bảo Backend đang chạy!');
+      if (!controller.signal.aborted) setTaxError('Lỗi kết nối máy chủ.');
     } finally {
-      setIsLookingUp(false);
+      if (!controller.signal.aborted) setIsLookingUp(false);
     }
   };
 
@@ -143,6 +156,8 @@ const EmployerRegister: React.FC<{ googleSetup?: boolean }> = ({ googleSetup = f
       if (!response.ok) throw new Error(data?.message || 'Đăng ký thất bại.');
       if (!googleSetup) {
         setStep(2);
+        setOtpCode('');
+        return true;
       } else if (response.status === 204 && joinCompany) {
         navigate('/employer/dashboard', {
           replace: true,
@@ -186,7 +201,7 @@ const EmployerRegister: React.FC<{ googleSetup?: boolean }> = ({ googleSetup = f
     }
   };
 
-  if (googleSetup && session.isAuthenticated) return <Navigate to="/employer/dashboard" replace />;
+  if (session.isAuthenticated) return <Navigate to="/employer/dashboard" replace />;
   if (googleSetup && !onboarding?.token)
     return <Navigate to="/employer/login" replace />;
 
@@ -195,7 +210,7 @@ const EmployerRegister: React.FC<{ googleSetup?: boolean }> = ({ googleSetup = f
       <RegisterStep1
         googleSetup={googleSetup}
         formData={formData} handleChange={handleChange}
-        joining={joining} onModeChange={value => { setJoining(value); setJoinLicense(null); setErrorMsg(''); }}
+        joining={joining} onModeChange={value => { clearLookup(); setJoining(value); setJoinLicense(null); setErrorMsg(''); }}
         joinCompany={joinCompany} onCompanyChange={company => { setJoinCompany(company); setJoinLicense(null); setErrorMsg(''); }}
         joinLicense={joinLicense} onLicenseChange={selectJoinLicense}
         handleLookupTax={handleLookupTax} isLookingUp={isLookingUp}
@@ -230,28 +245,13 @@ const EmployerRegister: React.FC<{ googleSetup?: boolean }> = ({ googleSetup = f
   if (googleSetup) return <>{content}{overlay}</>;
 
   return (
-    <div className="bg-[#f8fafc] text-[#1e293b] font-sans min-h-screen flex flex-col justify-between">
-      
-      {/* HEADER TỐI GIẢN */}
-      <header className="w-full bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-          <Link to="/employer" className="text-xl font-bold text-blue-700">CareerConnect</Link>
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-slate-500">{t("Đã có tài khoản?")}</span>
-            <Link className="font-semibold text-emerald-600 px-3.5 py-1.5 rounded-md text-sm border border-emerald-600" to="/employer/login">
-              {t("Đăng nhập")}
-            </Link>
-          </div>
-        </div>
-      </header>
-
+    <div className="employer-public min-h-screen flex flex-col bg-surface-container-lowest font-body-regular text-on-surface">
+      <EmployerHeader />
       <main className="w-full flex-1 py-8 px-4 flex flex-col justify-center items-center">
         {content}
       </main>
       
-      <footer className="w-full bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-        © 2026 CareerConnect Corporation. All rights reserved.
-      </footer>
+      <PublicFooter />
       {overlay}
     </div>
   );

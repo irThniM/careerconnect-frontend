@@ -28,7 +28,7 @@ export default function JobCategoriesSection() {
       <h2 className="cc-section-heading mb-5">{t("Theo ngành tuyển dụng")}</h2>
       <ul className="grid gap-x-5 border-b border-outline-variant sm:grid-cols-2 lg:grid-cols-4">
         {links.map(({ category, icon }) => <li key={category.id} className="min-w-0 border-t border-outline-variant">
-          <Link to={`/jobs?categoryId=${category.id}`} className="group flex h-full min-h-14 items-center gap-2.5 px-2 py-2 text-sm font-semibold hover:bg-surface hover:text-primary focus-visible:outline-2 focus-visible:outline-primary">
+          <Link to={`/jobs?view=all&categoryId=${category.id}`} className="group flex h-full min-h-14 items-center gap-2.5 px-2 py-2 text-sm font-semibold hover:bg-surface hover:text-primary focus-visible:outline-2 focus-visible:outline-primary">
             <HomeIcon name={icon} className="text-xl text-primary" />
             <span className="min-w-0 flex-1 break-words">{t(category.name)}</span>
             <HomeIcon name="chevron_right" className="text-lg text-outline group-hover:text-primary" />
