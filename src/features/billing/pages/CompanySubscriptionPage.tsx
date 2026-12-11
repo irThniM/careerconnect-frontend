@@ -12,6 +12,7 @@ import {
 } from '../../../api/billing';
 import { signedPaymentReturn } from '../vnpayReturn';
 import PaymentStatusIcon from '../PaymentStatusIcon';
+import PaymentSuccessDialog from '../PaymentSuccessDialog';
 import { getAuthSessionSnapshot, getPortalAccountType } from '../../../utils/auth';
 import { createProfileOperationGate } from '../../../utils/candidateProfileSession';
 import { useLanguage } from '../../../i18n/language';
@@ -237,6 +238,8 @@ export default function CompanySubscriptionPage() {
         {!loading && error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{t(error)}</div>}
 
         {orderView && loading && <p role="status" className="flex items-center gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 text-on-surface"><PaymentStatusIcon status="checking" />{t('Đang tải giao dịch…')}</p>}
+        {orderView && transactionRef && <PaymentSuccessDialog key={transactionRef} status={payment?.status.toUpperCase()}
+          returnedFromGateway={Boolean(returnFields)} description={t('VNPay đã xác nhận giao dịch và gói dịch vụ đã được kích hoạt.')} />}
         {payment && paymentInfo && <section aria-live="polite" className={`rounded-2xl border p-5 ${paymentInfo.color}`}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-3">

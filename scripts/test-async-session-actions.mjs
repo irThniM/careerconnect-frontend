@@ -101,6 +101,7 @@ function harness(role, handler, billing = {}, memberRole = 'OWNER') {
     '../useServiceCart': serviceCart,
     '../vnpayReturn': load('features/billing/vnpayReturn.ts'),
     '../PaymentStatusIcon': { __esModule: true, default: 'PaymentStatusIcon' },
+    '../PaymentSuccessDialog': { __esModule: true, default: 'PaymentSuccessDialog' },
     '../../../layouts/employerDashboardContext': { useEmployerDashboard: () => ({ dashboard: { memberRole }, refresh() {} }) },
     '../../../api/billing': {
       getCompanyPackages: async () => [packageItem],

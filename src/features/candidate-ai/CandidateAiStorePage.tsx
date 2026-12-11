@@ -5,6 +5,7 @@ import { useLanguage } from '../../i18n/language';
 import { getCandidateProfileSessionKey } from '../../utils/candidateProfileSession';
 import { signedPaymentReturn } from '../billing/vnpayReturn';
 import PaymentStatusIcon from '../billing/PaymentStatusIcon';
+import PaymentSuccessDialog from '../billing/PaymentSuccessDialog';
 import { CandidateAiRequestError, candidateAiRequest, type AiOrder, type AiStore, type CartLine } from './candidateAiApi';
 
 type SavedCart = { quantities: Record<string, number>; checkoutId?: string; reference?: string; jobId?: string };
@@ -235,6 +236,8 @@ function CandidateAiStore({ userId }: { userId: string }) {
       </div>
     </header>
 
+    {reference && <PaymentSuccessDialog key={reference} status={activeOrder?.status} returnedFromGateway={Boolean(returnFields)}
+      description={t('Đã cộng {count} lượt phân tích vào tài khoản của bạn.', { count: activeOrder?.credits ?? 0 })} />}
     {reference && <section className={panel}>
       <h2 className="font-bold">{t('Kết quả thanh toán')}</h2>
       <p className="mt-1 break-all text-sm text-on-surface-variant">{reference}</p>
